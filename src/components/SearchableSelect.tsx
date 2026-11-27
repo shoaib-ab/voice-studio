@@ -77,10 +77,10 @@ export function SearchableSelect({
       setCoords({
         top: rect.bottom + 4,
         left: rect.left,
-        width: Math.max(rect.width, 220),
+        width: Math.max(rect.width, 240),
       });
     }
-    if (searchable && options.length > 5) {
+    if (searchable && options.length > 2) {
       requestAnimationFrame(() => searchInputRef.current?.focus());
     }
   }, [open, menuPortal, searchable, options.length]);
@@ -149,12 +149,12 @@ export function SearchableSelect({
           : undefined
       }
       className={`${
-        menuPortal ? '' : 'absolute left-0 right-0 top-full z-50 mt-1 min-w-[200px]'
-      } overflow-hidden rounded-lg border border-zinc-800 bg-[#14111c] text-zinc-100 shadow-2xl ring-1 ring-white/5`}
+        menuPortal ? '' : 'absolute left-0 right-0 top-full z-50 mt-1.5 min-w-[220px]'
+      } overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-2xl ring-1 ring-black/5 dark:ring-white/5`}
       onKeyDown={handleKeyDown}
     >
-      {searchable && options.length > 5 && (
-        <div className="flex items-center gap-2 border-b border-zinc-800/80 px-2.5 py-1.5">
+      {searchable && options.length > 2 && (
+        <div className="flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 px-3 py-2">
           <SearchIcon className="size-3.5 shrink-0 text-zinc-400" />
           <input
             ref={searchInputRef}
@@ -164,15 +164,15 @@ export function SearchableSelect({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Filter options…"
+            placeholder="Search by name, language, or trait…"
             aria-label={`Search ${ariaLabel}`}
-            className="w-full bg-transparent text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+            className="w-full bg-transparent text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
           />
         </div>
       )}
-      <div className="max-h-56 overflow-y-auto p-1">
+      <div className="max-h-60 overflow-y-auto p-1.5">
         {filtered.length === 0 ? (
-          <div className="px-2.5 py-3 text-center text-xs text-zinc-500">No matching options</div>
+          <div className="px-3 py-4 text-center text-xs text-zinc-500">No matching options found</div>
         ) : (
           filtered.map((opt, idx) => {
             const isSelected = opt.value === value;
@@ -191,30 +191,34 @@ export function SearchableSelect({
                   setOpen(false);
                   triggerRef.current?.focus();
                 }}
-                className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
                   opt.disabled
                     ? 'cursor-not-allowed opacity-40'
-                    : isFocused
-                      ? 'bg-[#251f33] text-white'
-                      : isSelected
-                        ? 'bg-[#F47FA3]/15 text-[#FFD0DB]'
-                        : 'text-zinc-300 hover:bg-zinc-800/60'
+                    : isSelected
+                      ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-semibold'
+                      : isFocused
+                        ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-900 dark:text-white'
+                        : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 truncate font-medium">
                     <span className="truncate">{opt.label}</span>
                     {opt.badge && (
-                      <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-normal text-zinc-400">
+                      <span className="rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
                         {opt.badge}
                       </span>
                     )}
                   </div>
                   {opt.sublabel && (
-                    <div className="truncate text-[11px] text-zinc-400">{opt.sublabel}</div>
+                    <div className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {opt.sublabel}
+                    </div>
                   )}
                 </div>
-                {isSelected && <CheckIcon className="size-3.5 shrink-0 text-[#F47FA3]" />}
+                {isSelected && (
+                  <CheckIcon className="size-3.5 shrink-0 text-red-600 dark:text-red-400" />
+                )}
               </button>
             );
           })
@@ -235,15 +239,19 @@ export function SearchableSelect({
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between gap-2 rounded-md border border-zinc-800 bg-zinc-900/90 text-left text-zinc-100 transition-colors hover:border-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47FA3]/70 disabled:cursor-not-allowed disabled:opacity-50 ${
-          size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs'
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-300 dark:border-zinc-700/90 bg-white dark:bg-zinc-900 text-left font-medium text-zinc-900 dark:text-zinc-100 shadow-2xs transition-all hover:border-zinc-400 dark:hover:border-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
+          size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-xs sm:text-sm'
         }`}
       >
         <span className="truncate">
-          {selectedOption ? selectedOption.label : <span className="text-zinc-500">{placeholder}</span>}
+          {selectedOption ? (
+            selectedOption.label
+          ) : (
+            <span className="text-zinc-400 dark:text-zinc-500">{placeholder}</span>
+          )}
         </span>
         <ChevronDownIcon
-          className={`size-3.5 shrink-0 text-zinc-400 transition-transform duration-150 ${
+          className={`size-4 shrink-0 text-zinc-400 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
           }`}
         />
@@ -293,7 +301,7 @@ export function VoiceSelector({
       list.push({
         value: p.id,
         label: p.name,
-        sublabel: p.instruct || p.language,
+        sublabel: `${p.language} · ${p.instruct || 'Zero-shot reference'}`,
         badge: p.kind === 'clone' ? 'Clone' : 'Design',
       });
     }
@@ -303,12 +311,12 @@ export function VoiceSelector({
   const currentProfile = profiles.find((p) => p.id === value);
 
   return (
-    <div className={`flex items-center gap-1.5 ${className}`}>
-      <div className="flex size-6 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400">
+    <div className={`flex items-center gap-2 ${className}`}>
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 shadow-2xs">
         {currentProfile?.kind === 'design' ? (
-          <SparklesIcon className="size-3.5 text-[#F7AE73]" />
+          <SparklesIcon className="size-4 text-orange-500 dark:text-orange-400" />
         ) : (
-          <MicIcon className="size-3.5 text-[#F47FA3]" />
+          <MicIcon className="size-4 text-red-600 dark:text-red-400" />
         )}
       </div>
       <SearchableSelect

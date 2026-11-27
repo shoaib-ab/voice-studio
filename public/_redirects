@@ -1,0 +1,8 @@
+# Cloudflare Pages SPA Routing & API Reverse Proxy
+# ==================================================
+# 1. (Optional) If you want Cloudflare to proxy /api/* directly to your Oracle backend:
+#    Uncomment and set your Oracle public domain or IP:
+#    /api/*  https://api.yourdomain.com/api/:splat  200
+
+# 2. SPA client-side router fallback (all routes go to index.html with HTTP 200)
+/*  /index.html  200

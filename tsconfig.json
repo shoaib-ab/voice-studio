@@ -15,7 +15,13 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "next/link": ["./src/next-shims/link.tsx"],
+      "next/navigation": ["./src/next-shims/navigation.tsx"],
+      "next/font/google": ["./src/next-shims/google-fonts.ts"],
+      "next-themes": ["./src/next-shims/themes.tsx"],
+      "next": ["./src/next-shims/next.ts"],
+      "cn": ["./src/lib/utils.ts"]
     }
   },
   "include": ["src"]

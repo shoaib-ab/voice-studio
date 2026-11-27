@@ -1,0 +1,18 @@
+@import "./app/globals.css";
+
+:root {
+  --brand-primary: #dc2626;
+  --brand-primary-hover: #ef4444;
+  --brand-secondary: #f97316;
+  --brand-tint: #fecaca;
+  --brand-rgb: 220 38 38;
+  --brand-secondary-rgb: 249 115 22;
+
+  --surface-canvas: #09090b;
+  --surface-sidebar: #0d0d11;
+  --surface-panel: #121217;
+  --surface-elevated: #18181f;
+  --surface-active: #22222c;
+  --surface-accent-subtle: #1f1215;
+  --border-subtle: rgba(161, 161, 170, 0.16);
+}

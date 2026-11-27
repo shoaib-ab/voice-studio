@@ -1,0 +1,795 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   THEME TOKENS: SINGLE SOURCE OF TRUTH (Tailwind v4 Theme Engine)
+   ========================================================================== */
+@theme {
+  --font-heading: var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-body: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Typography Scale Tokens (Strict Hierarchy — Uplifted for Crisp Readability) */
+  --text-2xs: 0.8125rem; /* 13px - micro labels, badges */
+  --text-2xs--line-height: 1.35rem;
+
+  --text-xs: 0.875rem; /* 14px - fine print, pills, metadata */
+  --text-xs--line-height: 1.45rem;
+
+  --text-sm: 0.9375rem; /* 15px - captions, secondary copy, compact buttons */
+  --text-sm--line-height: 1.55rem;
+
+  --text-base: 1.03125rem; /* 16.5px - standard body, card descriptions, input text */
+  --text-base--line-height: 1.65rem;
+
+  --text-lg: 1.15625rem; /* 18.5px - lead descriptions, card titles, large CTAs */
+  --text-lg--line-height: 1.75rem;
+
+  --text-xl: 1.28125rem; /* 20.5px - section headings, FAQ questions, feature titles */
+  --text-xl--line-height: 1.8rem;
+
+  --text-2xl: 1.5rem; /* 24px - major section titles, step numbers */
+  --text-2xl--line-height: 2rem;
+
+  --text-3xl: 1.875rem; /* 30px - tool page H1 titles */
+  --text-3xl--line-height: 2.25rem;
+
+  --text-4xl: 2.25rem; /* 36px - homepage hero display title */
+  --text-4xl--line-height: 2.5rem;
+
+  --text-5xl: 3rem; /* 48px - prominent display headers */
+  --text-5xl--line-height: 1.12;
+
+  /* Brand Color Tokens (Single Source of Truth) */
+  --color-brand: #dc2626; /* Brand Red (red-600) */
+  --color-brand-hover: #b91c1c; /* Brand Red Dark (red-700) */
+  --color-brand-active: #991b1b; /* Brand Red Active (red-800) */
+  --color-brand-light: #fef2f2; /* Brand Red Subtle Background (red-50) */
+  --color-brand-border: #fecaca; /* Brand Red Border (red-200) */
+  --color-brand-text: #ffffff;
+
+  /* Category Identity Tokens */
+  --color-cat-pdf: #dc2626;
+  --color-cat-images: #2563eb;
+  --color-cat-calc: #059669;
+  --color-cat-text: #7c3aed;
+  --color-cat-color: #e11d48;
+
+  /* Global Container Width Scale (Expanded to 90rem / 1440px for spacious layout) */
+  --container-6xl: 82rem; /* 1312px */
+  --container-7xl: 90rem; /* 1440px */
+}
+
+/* ==========================================================================
+   CSS CUSTOM PROPERTIES: RUNTIME TOKEN ACCESS
+   ========================================================================== */
+:root {
+  /* Font Family Tokens */
+  --token-font-heading: var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --token-font-body: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Fluid & Responsive Semantic Font Sizes (Scales cleanly across small, medium & large screens) */
+  --token-fs-badge: 0.8125rem;  /* 13px */
+  --token-fs-label: 0.875rem;   /* 14px */
+  --token-fs-caption: 0.9375rem;/* 15px */
+  --token-fs-body: 1.0625rem;   /* 17px */
+  --token-fs-card-title: clamp(1.125rem, 1.04rem + 0.35vw, 1.25rem); /* 18px -> 20px */
+  --token-fs-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.1875rem);       /* 17px -> 19px */
+  --token-fs-h3: clamp(1.1875rem, 1.08rem + 0.45vw, 1.35rem);        /* 19px -> 21.6px */
+  --token-fs-h2: clamp(1.5rem, 1.25rem + 1.1vw, 2.125rem);           /* 24px -> 34px */
+  --token-fs-h1: clamp(1.75rem, 1.35rem + 1.8vw, 2.75rem);           /* 28px -> 44px */
+  --token-fs-hero: clamp(1.875rem, 1.35rem + 2.4vw, 3.375rem);       /* 30px -> 54px */
+
+  /* Centralized Responsive Spacing, Section Rhythm & Tag Gap Tokens (Mobile Default <640px) */
+  --token-site-max-width: 90rem;  /* 1440px unified navbar & page container width */
+  --token-page-px: 1rem;          /* 16px horizontal container padding */
+  --token-page-py: 2rem;          /* 32px vertical page shell padding */
+  --token-section-py: 2.75rem;    /* 44px vertical section band padding */
+  --token-section-gap: 2.25rem;   /* 36px gap between major page sections */
+  --token-stack-lg: 1.5rem;       /* 24px large internal stack gap */
+  --token-stack-md: 1rem;         /* 16px medium stack gap */
+  --token-stack-sm: 0.75rem;      /* 12px heading-to-subtitle gap */
+  --token-card-pad: 1.25rem;      /* 20px standard card padding */
+  --token-card-pad-lg: 1.5rem;    /* 24px large feature/hub card padding */
+  --token-grid-gap: 1rem;         /* 16px grid gap on mobile */
+  --token-tag-gap: 0.5rem;        /* 8px gap between tags, pills & badges */
+
+  /* Semantic Brand Palette */
+  --token-brand: #dc2626;
+  --token-brand-hover: #b91c1c;
+  --token-brand-light: #fef2f2;
+  --token-brand-border: #fecaca;
+
+  /* Neutral Surface & Border Tokens */
+  --token-surface-bg: #ffffff;
+  --token-surface-subtle: #f4f4f5;
+  --token-border-subtle: #e4e4e7;
+  --token-border-strong: #d4d4d8;
+  --token-text-primary: #09090b;
+  --token-text-secondary: #3f3f46;
+  --token-text-muted: #71717a;
+}
+
+/* Tablet & Medium Screens (640px+) */
+@media (min-width: 640px) {
+  :root {
+    --token-page-px: 1.5rem;        /* 24px */
+    --token-page-py: 2.75rem;       /* 44px */
+    --token-section-py: 3.75rem;    /* 60px */
+    --token-section-gap: 3rem;      /* 48px */
+    --token-stack-lg: 2rem;         /* 32px */
+    --token-stack-md: 1.25rem;      /* 20px */
+    --token-stack-sm: 0.875rem;     /* 14px */
+    --token-card-pad: 1.5rem;       /* 24px */
+    --token-card-pad-lg: 2rem;      /* 32px */
+    --token-grid-gap: 1.25rem;      /* 20px */
+    --token-tag-gap: 0.625rem;      /* 10px */
+  }
+}
+
+/* Desktop & Large Screens (1024px+) */
+@media (min-width: 1024px) {
+  :root {
+    --token-page-px: 2rem;          /* 32px */
+    --token-page-py: 3.25rem;       /* 52px */
+    --token-section-py: 4.5rem;     /* 72px */
+    --token-section-gap: 3.5rem;    /* 56px */
+    --token-stack-lg: 2.5rem;       /* 40px */
+    --token-stack-md: 1.5rem;       /* 24px */
+    --token-stack-sm: 1rem;         /* 16px */
+    --token-card-pad: 1.75rem;      /* 28px */
+    --token-card-pad-lg: 2.5rem;    /* 40px */
+    --token-grid-gap: 1.5rem;       /* 24px */
+    --token-tag-gap: 0.625rem;      /* 10px */
+  }
+}
+
+.dark {
+  --token-brand-light: rgba(69, 10, 10, 0.4);
+  --token-brand-border: rgba(127, 29, 29, 0.6);
+
+  --token-surface-bg: #09090b;
+  --token-surface-subtle: #18181b;
+  --token-border-subtle: #27272a;
+  --token-border-strong: #3f3f46;
+  --token-text-primary: #fafafa;
+  --token-text-secondary: #d4d4d8;
+  --token-text-muted: #a1a1aa;
+}
+
+@layer base {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: var(--token-fs-body);
+    line-height: 1.65;
+    letter-spacing: 0.012em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2 {
+    font-family: var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: -0.015em;
+    overflow-wrap: break-word;
+  }
+
+  h3, h4, h5, h6 {
+    font-family: var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    letter-spacing: 0.014em;
+    line-height: 1.42;
+    overflow-wrap: break-word;
+  }
+
+  p, li, dd, dt {
+    letter-spacing: 0.015em;
+    line-height: 1.68;
+    overflow-wrap: break-word;
+  }
+
+  label, button, input, textarea, select {
+    letter-spacing: 0.012em;
+  }
+
+  /* Prevent figures, diagrams, and media from ever overlapping adjacent cards or text */
+  figure {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  img, svg, video, canvas {
+    max-width: 100%;
+  }
+}
+
+/* ==========================================================================
+   SEMANTIC UTILITY CLASSES (Applied consistently across components)
+   ========================================================================== */
+@layer utilities {
+  .tabular-digits {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Centralized Page & Section Layout Containers (Navbar-Matched 90rem / 1440px) */
+  .page-container {
+    width: 100%;
+    max-width: var(--token-site-max-width, 90rem);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--token-page-px);
+    padding-right: var(--token-page-px);
+  }
+
+  .page-shell {
+    width: 100%;
+    max-width: var(--token-site-max-width, 90rem);
+    margin-left: auto;
+    margin-right: auto;
+    padding: var(--token-page-py) var(--token-page-px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--token-section-gap);
+  }
+
+  .section-band {
+    width: 100%;
+    padding: var(--token-section-py) var(--token-page-px);
+  }
+
+  .section-container {
+    width: 100%;
+    max-width: var(--token-site-max-width, 90rem);
+    margin-left: auto;
+    margin-right: auto;
+    padding: var(--token-section-py) var(--token-page-px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--token-stack-lg);
+  }
+
+  .section-header {
+    width: 100%;
+    max-width: 58rem;
+    margin-left: auto;
+    margin-right: auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--token-stack-sm);
+  }
+
+  .section-header .type-lead,
+  .section-header p {
+    max-width: 46rem;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .card-pad {
+    padding: var(--token-card-pad);
+  }
+
+  .card-pad-lg {
+    padding: var(--token-card-pad-lg);
+  }
+
+  .grid-gap {
+    gap: var(--token-grid-gap);
+  }
+
+  .tag-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--token-tag-gap);
+  }
+
+  /* Hide native scrollbars while preserving smooth programmatic & touch scrolling */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Explicit Font Family Utility Tokens */
+  .font-heading {
+    font-family: var(--font-heading), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .font-body {
+    font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* Standardized Typography Classes */
+  .type-hero {
+    font-family: var(--font-heading), sans-serif;
+    font-size: var(--token-fs-hero);
+    line-height: 1.15;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .type-tool-title {
+    font-family: var(--font-heading), sans-serif;
+    font-size: var(--token-fs-h1);
+    line-height: 1.2;
+    font-weight: 900;
+    letter-spacing: -0.018em;
+  }
+
+  .type-section-title {
+    font-family: var(--font-heading), sans-serif;
+    font-size: var(--token-fs-h2);
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.012em;
+  }
+
+  .type-card-title {
+    font-size: var(--token-fs-card-title);
+    line-height: 1.42;
+    font-weight: 700;
+    letter-spacing: 0.012em;
+  }
+
+  .type-faq-q {
+    font-size: var(--token-fs-h3);
+    line-height: 1.42;
+    font-weight: 700;
+    letter-spacing: 0.012em;
+  }
+
+  /* Centralized 17px Primary Descriptions (Identical across Home & All Tool Pages) */
+  .type-lead,
+  .section-header p,
+  .section-header .type-lead,
+  .tool-lead,
+  .hero-description,
+  [data-slot="description"] {
+    font-size: var(--token-fs-lead) !important;
+    line-height: 1.68;
+    letter-spacing: 0.014em;
+    font-weight: 400;
+  }
+
+  /* Centralized 17px Body Descriptions & Guide Paragraphs */
+  .type-body,
+  .type-card-desc,
+  .tool-card-desc {
+    font-size: var(--token-fs-body);
+    line-height: 1.65;
+    letter-spacing: 0.014em;
+    font-weight: 400;
+  }
+
+  /* Centralized Standard Section Subheadings Across All Tool & Guide Pages */
+  .type-section-title,
+  .type-h2,
+  .tool-section-title,
+  .section-container > div > h2,
+  .page-shell section > div > h2,
+  .page-shell section > h2,
+  .page-container section > div > h2,
+  .page-container section > h2,
+  .tool-content-section h2 {
+    font-family: var(--font-heading), sans-serif;
+    font-size: var(--token-fs-h2) !important;
+    line-height: 1.28;
+    font-weight: 800;
+    letter-spacing: -0.012em;
+  }
+
+  /* Centralized Standard Step & Card Headings Across All Tool Pages */
+  .type-card-title,
+  .type-h3,
+  .tool-card-title,
+  .page-shell section .grid h2,
+  .page-shell section .grid h3,
+  .page-container section .grid h2,
+  .page-container section .grid h3 {
+    font-family: var(--font-heading), sans-serif;
+    font-size: var(--token-fs-card-title) !important;
+    line-height: 1.38;
+    font-weight: 700;
+    letter-spacing: -0.008em;
+  }
+
+  .type-caption {
+    font-size: var(--token-fs-caption);
+    line-height: 1.55;
+    letter-spacing: 0.015em;
+    font-weight: 500;
+  }
+
+  .type-label {
+    font-size: var(--token-fs-label);
+    line-height: 1.45;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+  }
+
+  .type-badge {
+    font-size: var(--token-fs-badge);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.065em;
+    text-transform: uppercase;
+  }
+
+  /* Standardized Brand Action Button */
+  .btn-brand-primary {
+    background-color: var(--token-brand);
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    border-radius: 1rem;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .btn-brand-primary:hover {
+    background-color: var(--token-brand-hover);
+    box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.25);
+  }
+}
+
+/* ==========================================================================
+   GLOBAL SMALL-HEADING & PARAGRAPH READABILITY ENFORCEMENT
+   Guarantees consistent minimum font sizes and breathable letter-spacing
+   across all pages and especially inside the Voice Studio tools.
+   ========================================================================== */
+:where([class*="text-[9px]"], [class*="text-[10px]"]) {
+  font-size: 0.8125rem !important; /* 13px minimum */
+  line-height: 1.45 !important;
+  letter-spacing: 0.025em !important;
+}
+
+:where([class*="text-[11px]"], [class*="text-2xs"]) {
+  font-size: 0.84375rem !important; /* 13.5px minimum */
+  line-height: 1.48 !important;
+  letter-spacing: 0.022em !important;
+}
+
+:where(.text-xs) {
+  font-size: 0.875rem !important; /* 14px */
+  line-height: 1.52 !important;
+  letter-spacing: 0.018em !important;
+}
+
+:where(.text-sm) {
+  font-size: 0.9375rem !important; /* 15px */
+  line-height: 1.58 !important;
+  letter-spacing: 0.014em !important;
+}
+
+:where(h3, h4, h5, h6, p, li, label, .type-card-title, .type-faq-q):where(.tracking-tight, .tracking-tighter) {
+  letter-spacing: 0.012em !important;
+}
+
+:where(.uppercase) {
+  letter-spacing: 0.065em !important;
+}
+
+/* Ensure any legacy slate/zinc dark-only classes inside Voice Studio containers adapt cleanly in Light Mode */
+html:not(.dark) .voice-studio-shell :where([class*="bg-slate-950"], [class*="bg-slate-900"], [class*="bg-slate-800"]):not([class*="bg-white"]):not([class*="bg-zinc-50"]):not([class*="bg-zinc-100"]),
+html:not(.dark) .voice-studio-shell :where([class*="bg-zinc-950"], [class*="bg-zinc-900"], [class*="bg-zinc-800"]):not([class*="bg-white"]):not([class*="bg-zinc-50"]):not([class*="bg-zinc-100"]) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+html:not(.dark) .voice-studio-shell :where([class*="border-slate-800"], [class*="border-slate-700"], [class*="border-zinc-800"], [class*="border-zinc-700"]):not([class*="border-zinc-200"]):not([class*="border-zinc-300"]) {
+  border-color: #e2e8f0 !important;
+}
+html:not(.dark) .voice-studio-shell :where(.text-slate-100, .text-slate-200, .text-slate-300, .text-zinc-100, .text-zinc-200, .text-zinc-300):not([class*="text-zinc-900"]):not([class*="text-zinc-800"]):not([class*="text-zinc-700"]) {
+  color: #0f172a !important;
+}
+html:not(.dark) .voice-studio-shell :where(.text-slate-400, .text-slate-500, .text-zinc-400, .text-zinc-500):not([class*="text-zinc-600"]):not([class*="text-zinc-700"]) {
+  color: #475569 !important;
+}
+html:not(.dark) .voice-studio-shell :where(.text-emerald-300):not([class*="text-emerald-700"]):not([class*="text-emerald-800"]) {
+  color: #047857 !important;
+}
+
+::selection {
+  background-color: rgba(220, 38, 38, 0.15);
+  color: inherit;
+}
+
+.dark ::selection {
+  background-color: rgba(220, 38, 38, 0.3);
+  color: inherit;
+}
+
+/* ==========================================================================
+   ILOVEPDF-STYLE PARALLAX PATTERN BACKGROUND
+   ========================================================================== */
+.pattern-bg {
+  width: 100vw;
+  background-image: url("/background.svg");
+  background-size: 100% auto;
+  background-position: 50% top;
+  background-repeat: repeat-y;
+  opacity: 0.95;
+  transition: opacity 0.3s ease;
+}
+
+.dark .pattern-bg {
+  opacity: 0.22;
+  filter: brightness(0.85) contrast(1.1);
+}
+
+/* ==========================================================================
+   PREMIUM HEADING HIGHLIGHT BADGE / SELECTION STYLE (Zero radius)
+   ========================================================================== */
+.heading-highlight {
+  display: inline-block;
+  padding: 0.04em 0.3em;
+  margin: 0 0.06em;
+  background-color: #fee2e2; /* Tailwind red-100 soft blush selection */
+  color: #09090b;
+  border-radius: 0px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  line-height: 1.15;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dark .heading-highlight {
+  background-color: rgba(220, 38, 38, 0.28);
+  color: #fafafa;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 0px;
+}
+
+/* ==========================================================================
+   PREMIUM CARD SURFACE & ELEVATED AMBIENT SHADOW SYSTEM
+   ========================================================================== */
+.card-premium {
+  border-radius: 1.5rem;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  box-shadow:
+    0 14px 34px -6px rgba(15, 23, 42, 0.09),
+    0 6px 14px -3px rgba(15, 23, 42, 0.06),
+    0 1px 3px 0 rgba(15, 23, 42, 0.05);
+}
+
+.dark .card-premium {
+  border-radius: 1.5rem;
+  background: linear-gradient(180deg, rgba(24, 24, 27, 0.98) 0%, rgba(16, 16, 20, 0.96) 100%);
+  border: 1px solid rgba(63, 63, 70, 0.9);
+  box-shadow:
+    0 18px 40px -8px rgba(0, 0, 0, 0.65),
+    0 6px 16px -3px rgba(0, 0, 0, 0.45),
+    0 1px 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Elevate tool workspace cards across all tools with clear ambient & edge shadow */
+.shadow-2xs,
+.shadow-xs,
+.shadow-sm {
+  box-shadow:
+    0 10px 26px -5px rgba(15, 23, 42, 0.08),
+    0 4px 10px -2px rgba(15, 23, 42, 0.05),
+    0 1px 3px 0 rgba(15, 23, 42, 0.04) !important;
+}
+
+.dark .shadow-2xs,
+.dark .shadow-xs,
+.dark .shadow-sm {
+  box-shadow:
+    0 12px 30px -5px rgba(0, 0, 0, 0.58),
+    0 4px 12px -2px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Ensure all bordered cards across pages have crisp elevation and solid surface backing so they never merge into the page */
+:where(div, section, article, aside, form, a)[class*="rounded-2xl"][class*="border"],
+:where(div, section, article, aside, form, a)[class*="rounded-3xl"][class*="border"],
+:where(div, section, article, aside, form, a)[class*="rounded-xl"][class*="border"] {
+  box-shadow:
+    0 8px 24px -4px rgba(15, 23, 42, 0.07),
+    0 3px 8px -2px rgba(15, 23, 42, 0.05),
+    0 1px 2px 0 rgba(15, 23, 42, 0.04);
+}
+
+.dark :where(div, section, article, aside, form, a)[class*="rounded-2xl"][class*="border"],
+.dark :where(div, section, article, aside, form, a)[class*="rounded-3xl"][class*="border"],
+.dark :where(div, section, article, aside, form, a)[class*="rounded-xl"][class*="border"] {
+  box-shadow:
+    0 10px 28px -4px rgba(0, 0, 0, 0.52),
+    0 4px 10px -2px rgba(0, 0, 0, 0.36);
+}
+
+html:not(.dark) :where(div, section, article, aside, form, a)[class*="rounded-2xl"][class*="border"][class*="bg-zinc-50/"],
+html:not(.dark) :where(div, section, article, aside, form, a)[class*="rounded-3xl"][class*="border"][class*="bg-zinc-50/"],
+html:not(.dark) :where(div, section, article, aside, form, a)[class*="rounded-xl"][class*="border"][class*="bg-zinc-50/"] {
+  background-color: #ffffff;
+  border-color: #d4d4d8;
+}
+
+/* ==========================================================================
+   UNIVERSAL INPUT FIELD & TEXTAREA ELEVATION (Prevents Merging with Cards/Page)
+   ========================================================================== */
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent),
+textarea:not(.bg-transparent),
+select {
+  box-shadow:
+    0 2px 6px -1px rgba(15, 23, 42, 0.08),
+    0 1px 3px 0 rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+html:not(.dark) input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent),
+html:not(.dark) textarea:not(.bg-transparent),
+html:not(.dark) select {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+}
+
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent):hover,
+textarea:not(.bg-transparent):hover,
+select:hover {
+  box-shadow:
+    0 4px 12px -2px rgba(15, 23, 42, 0.11),
+    0 2px 4px -1px rgba(15, 23, 42, 0.07);
+}
+
+html:not(.dark) input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent):hover,
+html:not(.dark) textarea:not(.bg-transparent):hover,
+html:not(.dark) select:hover {
+  border-color: #94a3b8;
+}
+
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent):focus,
+textarea:not(.bg-transparent):focus,
+select:focus {
+  box-shadow:
+    0 6px 16px -3px rgba(220, 38, 38, 0.14),
+    0 2px 6px -1px rgba(15, 23, 42, 0.08),
+    0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.dark input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="hidden"]):not(.bg-transparent),
+.dark textarea:not(.bg-transparent),
+.dark select {
+  box-shadow:
+    0 4px 12px -2px rgba(0, 0, 0, 0.55),
+    0 2px 4px -1px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ==========================================================================
+   UNIVERSAL RANGE SLIDER WITH COLORED PROGRESS LINE & PROFESSIONAL THUMB
+   ========================================================================== */
+:root {
+  --slider-fill-color: #dc2626;
+  --slider-fill-gradient-start: #ef4444;
+  --slider-track-bg: #cbd5e1;
+  --slider-track-border: rgba(100, 116, 139, 0.35);
+}
+
+.dark {
+  --slider-fill-color: #ef4444;
+  --slider-fill-gradient-start: #f87171;
+  --slider-track-bg: #3f3f46;
+  --slider-track-border: rgba(113, 113, 122, 0.55);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 0.55rem !important;
+  border-radius: 9999px !important;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-gradient-start, #ef4444) 0%,
+    var(--slider-fill-color, #dc2626) var(--range-progress, 50%),
+    var(--slider-track-bg, #cbd5e1) var(--range-progress, 50%),
+    var(--slider-track-bg, #cbd5e1) 100%
+  );
+  border: 1px solid var(--slider-track-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  outline: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="range"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-gradient-start, #ef4444) 0%,
+    var(--slider-fill-color, #dc2626) var(--range-progress, 50%),
+    var(--slider-track-bg, #cbd5e1) var(--range-progress, 50%),
+    var(--slider-track-bg, #cbd5e1) 100%
+  );
+  border: 1px solid var(--slider-track-border);
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 0.55rem;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill-gradient-start, #ef4444),
+    var(--slider-fill-color, #dc2626)
+  );
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.25rem;
+  width: 1.25rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 4px solid var(--slider-thumb-color, var(--slider-fill-color, #dc2626));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  margin-top: -0.4rem;
+  cursor: grab;
+  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.14s ease;
+}
+
+.dark input[type="range"]::-webkit-slider-thumb {
+  background: #ffffff;
+  border-color: var(--slider-thumb-color, var(--slider-fill-color, #ef4444));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35), 0 0 0 4px rgba(220, 38, 38, 0.15);
+}
+
+input[type="range"]::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.06);
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.45), 0 0 0 6px rgba(220, 38, 38, 0.22);
+}
+
+input[type="range"]::-moz-range-thumb {
+  height: 1.25rem;
+  width: 1.25rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 4px solid var(--slider-thumb-color, var(--slider-fill-color, #dc2626));
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  cursor: grab;
+  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.14s ease;
+}
+
+.dark input[type="range"]::-moz-range-thumb {
+  background: #ffffff;
+  border-color: var(--slider-thumb-color, var(--slider-fill-color, #ef4444));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+input[type="range"]::-moz-range-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35), 0 0 0 4px rgba(220, 38, 38, 0.15);
+}
+

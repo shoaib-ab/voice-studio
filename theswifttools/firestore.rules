@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidVoiceProfile(data) {
+      return data.keys().hasAll(['id', 'workspaceId', 'name', 'kind', 'language', 'engine', 'instruct', 'created_at']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'name', 'kind', 'language', 'engine', 'instruct', 'ref_text', 'audio_url', 'starred', 'created_at']) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.workspaceId is string && data.workspaceId == 'default-studio' &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.kind is string && data.kind in ['clone', 'design', 'preset'] &&
+        data.language is string && data.language.size() <= 80 &&
+        data.engine is string && data.engine.size() <= 120 &&
+        data.instruct is string && data.instruct.size() <= 1000 &&
+        (!('ref_text' in data) || (data.ref_text is string && data.ref_text.size() <= 4000)) &&
+        (!('audio_url' in data) || (data.audio_url is string && data.audio_url.size() <= 850000)) &&
+        (!('starred' in data) || data.starred is bool) &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidVoiceTake(data) {
+      return data.keys().hasAll(['id', 'workspaceId', 'title', 'text', 'voiceId', 'voiceName', 'kind', 'language', 'engine', 'audioUrl', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'workspaceId', 'title', 'text', 'voiceId', 'voiceName', 'kind', 'language', 'engine', 'instruct', 'speed', 'durationSec', 'audioUrl', 'starred', 'createdAt']) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.workspaceId is string && data.workspaceId == 'default-studio' &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+        data.voiceId is string && data.voiceId.size() <= 128 &&
+        data.voiceName is string && data.voiceName.size() <= 200 &&
+        data.kind is string && data.kind in ['clone', 'design', 'preset', 'dub'] &&
+        data.language is string && data.language.size() <= 80 &&
+        data.engine is string && data.engine.size() <= 120 &&
+        (!('instruct' in data) || (data.instruct is string && data.instruct.size() <= 1000)) &&
+        (!('speed' in data) || data.speed is number) &&
+        (!('durationSec' in data) || data.durationSec is number) &&
+        data.audioUrl is string && data.audioUrl.size() <= 850000 &&
+        (!('starred' in data) || data.starred is bool) &&
+        data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /voiceProfiles/{profileId} {
+      allow get: if isValidId(profileId) && existing().workspaceId == 'default-studio';
+      allow list: if existing().workspaceId == 'default-studio';
+      allow create: if isValidId(profileId) && incoming().id == profileId && isValidVoiceProfile(incoming());
+      allow update: if isValidId(profileId) &&
+        isValidVoiceProfile(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().created_at == existing().created_at;
+      allow delete: if isValidId(profileId) && existing().workspaceId == 'default-studio';
+    }
+
+    match /voiceTakes/{takeId} {
+      allow get: if isValidId(takeId) && existing().workspaceId == 'default-studio';
+      allow list: if existing().workspaceId == 'default-studio';
+      allow create: if isValidId(takeId) && incoming().id == takeId && isValidVoiceTake(incoming());
+      allow update: if isValidId(takeId) &&
+        isValidVoiceTake(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(takeId) && existing().workspaceId == 'default-studio';
+    }
+  }
+}

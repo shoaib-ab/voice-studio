@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type {
   BatchQueueJob,
   DubProject,
@@ -19,17 +19,37 @@ import {
 } from '@/data/taxonomy';
 import {
   computeDeterministicPeaks,
+  speakWithBrowserTts,
+  stopBrowserSpeech,
   synthesizeNeuralSpeech,
   synthesizeSpeechWav,
 } from '@/utils/audioSynth';
+import {
+  fetchPersistedVoicesFromFirestore,
+  removeVoiceProfileFromFirestore,
+  removeVoiceTakeFromFirestore,
+  upsertVoiceProfileInFirestore,
+  upsertVoiceTakeInFirestore,
+} from '@/firebase';
+import {
+  computeOwnerBadge,
+  computeOwnerHash,
+  getOrCreateVaultKey,
+  isOwnedByVault,
+  isSystemVoiceProfile,
+  isSystemVoiceTake,
+  saveVaultKey,
+} from '@/utils/voiceVault';
 
 export interface ActivePlayback {
+  id?: string;
   title: string;
   subtitle: string;
   audioUrl: string;
   durationSec: number;
   peaks: number[];
   autoPlay?: boolean;
+  forceRestart?: boolean;
   text?: string;
   instruct?: string;
   language?: string;
@@ -47,7 +67,15 @@ interface StudioContextValue {
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: React.Dispatch<React.SetStateAction<boolean>>;
 
-  // Voice Profiles
+  // Voice Profiles & Zero-Auth Ownership Vault
+  vaultKey: string;
+  ownerHash: string;
+  ownerBadge: string;
+  restoreVaultKey: (newKey: string) => boolean;
+  canModifyProfile: (profile: VoiceProfile) => boolean;
+  canModifyTake: (take: GenerationTake) => boolean;
+  toggleProfileVisibility: (id: string) => void;
+  toggleTakeVisibility: (id: string) => void;
   profiles: VoiceProfile[];
   selectedVoiceId: string;
   setSelectedVoiceId: (id: string) => void;
@@ -92,7 +120,15 @@ interface StudioContextValue {
 
   // Global Audio Playback Dock
   nowPlaying: ActivePlayback | null;
+  isPlaying: boolean;
+  currentTime: number;
+  duration: number;
+  playbackRate: number;
   playAudio: (playback: ActivePlayback) => void;
+  togglePlayPause: () => void;
+  pauseAudio: () => void;
+  seekAudio: (timeSec: number) => void;
+  cyclePlaybackRate: () => void;
   closeNowPlaying: () => void;
 
   // Dubbing Projects
@@ -160,21 +196,21 @@ const INITIAL_TAKES: GenerationTake[] = [
   },
   {
     id: 'take_babar_orig_ref',
-    title: 'Babar Azam — Full Uploaded Reference Sample (54.4s WAV)',
+    title: 'Babar Azam — Full Uploaded Reference Sample (54.4s Audio)',
     text: 'دیکھیں میرے خیال سے رسپانسبلٹی پوری جو ہے وہ الیون اے سائیڈ کی ہوتی ہے، یہ نہیں کہ بولرز اگر کریں گے بیس آؤٹ تو بیٹسمینوں کا بھی رسپانسبلٹی ہے کہ وہ رنز کریں۔',
     voiceId: 'clone_babar_azam',
     voiceName: 'Babar Azam (Original 54.4s Reference)',
     kind: 'clone',
     language: 'Urdu',
     engine: 'omnivoice',
-    instruct: 'Original uploaded reference audio (babar-voice-sample_74691ef6.wav)',
+    instruct: 'Original uploaded reference audio (babar-voice-sample_1de63eeb.m4a)',
     speed: 1.0,
     steps: 32,
     guidance: 2.5,
     seed: 42,
     watermarked: false,
     durationSec: 54.4,
-    audioUrl: '/assets/aistudio/babar-voice-sample_74691ef6.wav',
+    audioUrl: '/assets/aistudio/babar-voice-sample_1de63eeb.m4a',
     starred: true,
     createdAt: '2026-10-26T20:11:00Z',
     peaks: computeDeterministicPeaks('take_babar_orig_ref', 48),
@@ -228,29 +264,31 @@ const INITIAL_DUB_PROJECT: DubProject = {
   name: 'VoiceStudio Tour (Multilingual Dub)',
   sourceFileName: 'source.mp4',
   sourceLanguage: 'English',
-  targetLanguages: ['Urdu', 'Español', 'Français', '中文', '日本語'],
-  activeTargetLanguage: 'Español',
+  targetLanguages: ['Urdu', 'Hindi', 'Arabic', 'Español', 'Français', '中文', '日本語'],
+  activeTargetLanguage: 'Urdu',
   timingStrategy: 'smart_fit',
   translateQuality: 'autofit',
   translationEngine: 'nllb',
-  preserveBackground: true,
+  preserveBackground: false,
   smartFitFastCap: 1.5,
   smartFitSlowCap: 0.85,
-  durationSec: 12.8,
-  videoUrl: '/samples/demo/dubbing/source.mp4',
+  durationSec: 11.4,
+  videoUrl: '/samples/demo/dubbing/source.mp4?v=hd2',
   dubbedVideoUrls: {
-    Urdu: '/samples/demo/dubbing/source.mp4',
-    Español: '/samples/demo/dubbing/dubbed_es.mp4',
-    Français: '/samples/demo/dubbing/dubbed_fr.mp4',
-    中文: '/samples/demo/dubbing/dubbed_zh.mp4',
-    日本語: '/samples/demo/dubbing/dubbed_ja.mp4',
+    Urdu: '/samples/demo/dubbing/dubbed_ur.mp4?v=hd2',
+    Hindi: '/samples/demo/dubbing/dubbed_ur.mp4?v=hd2',
+    Arabic: '/samples/demo/dubbing/dubbed_es.mp4?v=hd2',
+    Español: '/samples/demo/dubbing/dubbed_es.mp4?v=hd2',
+    Français: '/samples/demo/dubbing/dubbed_fr.mp4?v=hd2',
+    中文: '/samples/demo/dubbing/dubbed_zh.mp4?v=hd2',
+    日本語: '/samples/demo/dubbing/dubbed_ja.mp4?v=hd2',
   },
   segmentsByLang: {
     Urdu: [
       {
         id: 'seg_ur_1',
         speaker: 'Speaker 1',
-        voiceId: 'feat_urdu_narrator',
+        voiceId: 'clone_babar_azam',
         startSec: 0.2,
         endSec: 4.5,
         sourceText:
@@ -265,7 +303,7 @@ const INITIAL_DUB_PROJECT: DubProject = {
       {
         id: 'seg_ur_2',
         speaker: 'Speaker 1',
-        voiceId: 'feat_urdu_narrator',
+        voiceId: 'clone_babar_azam',
         startSec: 4.7,
         endSec: 8.6,
         sourceText: 'It runs entirely on your machine. No accounts, no cloud, no API keys.',
@@ -279,11 +317,99 @@ const INITIAL_DUB_PROJECT: DubProject = {
       {
         id: 'seg_ur_3',
         speaker: 'Speaker 1',
-        voiceId: 'feat_urdu_narrator',
+        voiceId: 'clone_babar_azam',
         startSec: 8.9,
-        endSec: 12.5,
+        endSec: 11.4,
         sourceText: 'Just open the app and start creating.',
         translatedText: 'بس ایپ کھولیں اور تخلیق کرنا شروع کریں۔',
+        direction: 'energetic',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+    ],
+    Hindi: [
+      {
+        id: 'seg_hi_1',
+        speaker: 'Speaker 1',
+        voiceId: 'clone_babar_azam',
+        startSec: 0.2,
+        endSec: 4.5,
+        sourceText:
+          'VoiceStudio is a desktop app for voice cloning, video dubbing, and voice design.',
+        translatedText:
+          'वॉइसस्टूडियो आवाज़ क्लोनिंग, वीडियो डबिंग और वॉइस डिज़ाइन के लिए एक डेस्कटॉप ऐप है।',
+        direction: 'announcing',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+      {
+        id: 'seg_hi_2',
+        speaker: 'Speaker 1',
+        voiceId: 'clone_babar_azam',
+        startSec: 4.7,
+        endSec: 8.6,
+        sourceText: 'It runs entirely on your machine. No accounts, no cloud, no API keys.',
+        translatedText:
+          'यह पूरी तरह से आपके कंप्यूटर पर चलता है। कोई अकाउंट नहीं, कोई क्लाउड नहीं, कोई एपीआई कुंजी नहीं।',
+        direction: 'calm',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+      {
+        id: 'seg_hi_3',
+        speaker: 'Speaker 1',
+        voiceId: 'clone_babar_azam',
+        startSec: 8.9,
+        endSec: 11.4,
+        sourceText: 'Just open the app and start creating.',
+        translatedText: 'बस ऐप खोलें और बनाना शुरू करें।',
+        direction: 'energetic',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+    ],
+    Arabic: [
+      {
+        id: 'seg_ar_1',
+        speaker: 'Speaker 1',
+        voiceId: 'feat_anchor',
+        startSec: 0.2,
+        endSec: 4.5,
+        sourceText:
+          'VoiceStudio is a desktop app for voice cloning, video dubbing, and voice design.',
+        translatedText:
+          'فويس ستوديو هو تطبيق مكتبي لاستنساخ الصوت ودبلجة الفيديو وتصميم الأصوات.',
+        direction: 'announcing',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+      {
+        id: 'seg_ar_2',
+        speaker: 'Speaker 1',
+        voiceId: 'feat_anchor',
+        startSec: 4.7,
+        endSec: 8.6,
+        sourceText: 'It runs entirely on your machine. No accounts, no cloud, no API keys.',
+        translatedText:
+          'يعمل بالكامل على جهازك. بدون حسابات، بدون سحابة، وبدون مفاتيح واجهة برمجة التطبيقات.',
+        direction: 'calm',
+        speed: 1.0,
+        gain: 1.0,
+        fitStatus: 'ok',
+      },
+      {
+        id: 'seg_ar_3',
+        speaker: 'Speaker 1',
+        voiceId: 'feat_anchor',
+        startSec: 8.9,
+        endSec: 11.4,
+        sourceText: 'Just open the app and start creating.',
+        translatedText: 'فقط افتح التطبيق وابدأ في الإبداع.',
         direction: 'energetic',
         speed: 1.0,
         gain: 1.0,
@@ -678,12 +804,19 @@ function loadJson<T>(key: string, fallback: T): T {
 }
 
 export function StudioProvider({ children }: { children: React.ReactNode }) {
-  const [route, setRoute] = useState<WorkspaceRoute>('/clone');
+  const [route, setRoute] = useState<WorkspaceRoute>('/pdf-tools');
   const [sidebarCompact, setSidebarCompact] = useState(false);
   const [contextSidebarOpen, setContextSidebarOpen] = useState(true);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
+  const [vaultKey, setVaultKey] = useState<string>(() => getOrCreateVaultKey());
+  const ownerHash = computeOwnerHash(vaultKey);
+  const ownerBadge = computeOwnerBadge(vaultKey);
+
   const [profiles, setProfiles] = useState<VoiceProfile[]>(() => {
+    const initialKey = getOrCreateVaultKey();
+    const initialOwnerHash = computeOwnerHash(initialKey);
+    const initialBadge = computeOwnerBadge(initialKey);
     const loaded = loadJson('voicestudio.profiles.v2', INITIAL_VOICE_PROFILES);
     const existingIds = new Set(loaded.map((p) => p.id));
     const merged = [
@@ -691,19 +824,30 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       ...loaded,
     ];
     return merged.map((p) => {
-      if (p.id === 'clone_babar_azam') {
+      const isSys = isSystemVoiceProfile(p);
+      const base: VoiceProfile = {
+        ...p,
+        locked: isSys || Boolean(p.locked),
+        visibility: isSys ? 'system' : p.visibility || 'private',
+        ownerHash: isSys ? '' : p.ownerHash || initialOwnerHash,
+        ownerBadge: isSys ? 'Built-in Studio' : p.ownerBadge || initialBadge,
+      };
+      if (base.id === 'clone_babar_azam') {
         return {
-          ...p,
+          ...base,
           name: 'Babar Azam (Your Uploaded Sample · اردو / EN)',
           audio_url:
-            p.audio_url && p.audio_url.startsWith('data:audio/')
-              ? p.audio_url
-              : '/assets/aistudio/babar-voice-sample_74691ef6.wav',
+            base.audio_url && base.audio_url.startsWith('data:audio/')
+              ? base.audio_url
+              : '/api/reference/babar-clean.wav',
           ref_text:
             'آپ کو اچھی پارٹنرشپ کرنی پڑتی ہے، اچھی پارٹنرشپ میں بولنگ کرنی پڑتی ہے، اس پارٹنرشپ کو جو ہے وہ لانگ لے کے جانا پڑتا ہے۔',
         };
       }
-      return p;
+      if (base.audio_url === '/assets/aistudio/babar-voice-sample_74691ef6.wav') {
+        return { ...base, audio_url: '/api/reference/babar-clean.wav' };
+      }
+      return base;
     });
   });
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('clone_babar_azam');
@@ -725,26 +869,67 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     'الحمد للہ، لڑکوں نے آج بہت اچھی کرکٹ کھیلی۔ کرکٹ میں اتار چڑھاؤ آتا رہتا ہے، لیکن ہم اپنی غلطیوں سے سیکھ کر اگلے میچ میں مضبوط کم بیک کریں گے۔',
   );
 
+  const sanitizeTakesList = (list: GenerationTake[]): GenerationTake[] => {
+    const seenIds = new Set<string>();
+    const result: GenerationTake[] = [];
+    for (const raw of list) {
+      if (!raw || !raw.id || raw.audioUrl?.startsWith('blob:')) continue;
+      if (raw.title?.endsWith('— Preview')) continue;
+      const fixedUrl =
+        raw.audioUrl === '/assets/aistudio/babar-voice-sample_74691ef6.wav'
+          ? '/assets/aistudio/babar-voice-sample_1de63eeb.m4a'
+          : raw.audioUrl;
+      let uniqueId = raw.id;
+      if (seenIds.has(uniqueId)) {
+        uniqueId = `${raw.id}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+      seenIds.add(uniqueId);
+      const isSys = isSystemVoiceTake(raw);
+      result.push({
+        ...raw,
+        id: uniqueId,
+        audioUrl: fixedUrl,
+        locked: isSys || Boolean(raw.locked),
+        visibility: isSys ? 'system' : raw.visibility || 'private',
+        ownerHash: isSys ? '' : raw.ownerHash || ownerHash,
+        ownerBadge: isSys ? 'Built-in Studio' : raw.ownerBadge || ownerBadge,
+      });
+    }
+    return result;
+  };
+
   const [takes, setTakes] = useState<GenerationTake[]>(() => {
     const loaded = loadJson('voicestudio.takes.v2', INITIAL_TAKES);
     const existingIds = new Set(loaded.map((t) => t.id));
-    return [
+    return sanitizeTakesList([
       ...INITIAL_TAKES.filter((t) => !existingIds.has(t.id)),
-      ...loaded.filter((t) => !t.audioUrl.startsWith('blob:')),
-    ];
+      ...loaded,
+    ]);
   });
   const [nowPlaying, setNowPlaying] = useState<ActivePlayback | null>(null);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(0);
+  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
+  const globalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const playbackSeqRef = useRef<number>(0);
 
   const [dubProjects, setDubProjects] = useState<DubProject[]>(() => {
-    const loaded = loadJson('voicestudio.dub.v1', [INITIAL_DUB_PROJECT]);
+    const loaded = loadJson('voicestudio.dub.v3', [INITIAL_DUB_PROJECT]);
     return loaded.map((proj) => {
+      const cleanVideoUrl =
+        proj.videoUrl && !proj.videoUrl.startsWith('blob:')
+          ? proj.videoUrl
+          : INITIAL_DUB_PROJECT.videoUrl;
       if (proj.id === 'dub_demo_1' && !proj.targetLanguages.includes('Urdu')) {
         return {
           ...proj,
+          preserveBackground: false,
+          videoUrl: cleanVideoUrl,
           targetLanguages: ['Urdu', ...proj.targetLanguages],
           dubbedVideoUrls: {
             ...proj.dubbedVideoUrls,
-            Urdu: '/samples/demo/dubbing/source.mp4',
+            Urdu: '/samples/demo/dubbing/dubbed_ur.mp4',
           },
           segmentsByLang: {
             ...proj.segmentsByLang,
@@ -752,7 +937,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           },
         };
       }
-      return proj;
+      return {
+        ...proj,
+        videoUrl: cleanVideoUrl,
+      };
     });
   });
   const [activeDubId, setActiveDubId] = useState<string>('dub_demo_1');
@@ -778,6 +966,105 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [models, setModels] = useState<ModelCatalogItem[]>(INITIAL_MODEL_CATALOG);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // Hydrate persisted voices & generated takes from Firebase Firestore + server disk catalog on boot or Vault Key change
+  useEffect(() => {
+    fetchPersistedVoicesFromFirestore(vaultKey)
+      .then((cloud) => {
+        if (cloud.profiles.length > 0) {
+          setProfiles((prev) => {
+            const byId = new Map<string, VoiceProfile>();
+            for (const p of prev) {
+              // Keep system, public, or profiles owned by active vaultKey
+              if (isSystemVoiceProfile(p) || p.visibility === 'public' || p.ownerHash === ownerHash) {
+                byId.set(p.id, p);
+              }
+            }
+            for (const cp of cloud.profiles) {
+              const p = cp as unknown as VoiceProfile;
+              if (p?.id && !byId.has(p.id)) {
+                byId.set(p.id, p);
+              }
+            }
+            return Array.from(byId.values());
+          });
+        } else {
+          for (const p of INITIAL_VOICE_PROFILES.filter((vp) => vp.kind === 'clone')) {
+            upsertVoiceProfileInFirestore(p, vaultKey);
+          }
+        }
+
+        if (cloud.takes.length > 0) {
+          setTakes((prev) => {
+            const byId = new Map<string, GenerationTake>();
+            for (const t of prev) {
+              if (isSystemVoiceTake(t) || t.visibility === 'public' || t.ownerHash === ownerHash) {
+                byId.set(t.id, t);
+              }
+            }
+            for (const ct of cloud.takes) {
+              if (ct?.id && !byId.has(ct.id) && !ct.title?.endsWith('— Preview')) {
+                byId.set(ct.id, {
+                  ...ct,
+                  audioUrl:
+                    ct.audioUrl === '/assets/aistudio/babar-voice-sample_74691ef6.wav'
+                      ? '/assets/aistudio/babar-voice-sample_1de63eeb.m4a'
+                      : ct.audioUrl,
+                  peaks:
+                    Array.isArray(ct.peaks) && ct.peaks.length > 0
+                      ? ct.peaks
+                      : computeDeterministicPeaks(ct.id, 48),
+                });
+              }
+            }
+            return sanitizeTakesList(Array.from(byId.values()));
+          });
+        } else {
+          for (const t of INITIAL_TAKES.slice(0, 2)) {
+            upsertVoiceTakeInFirestore(t, vaultKey);
+          }
+        }
+      })
+      .catch(() => {});
+
+    fetch(`/api/voices/persisted?ownerHash=${encodeURIComponent(ownerHash)}`, {
+      credentials: 'include',
+      headers: { 'X-Voice-Owner-Hash': ownerHash },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (Array.isArray(data.profiles) && data.profiles.length > 0) {
+          setProfiles((prev) => {
+            const existingIds = new Set(prev.map((p) => p.id));
+            const merged = [...prev];
+            for (const sp of data.profiles) {
+              if (!existingIds.has(sp.id)) {
+                merged.unshift(
+                  sp.audio_url === '/assets/aistudio/babar-voice-sample_74691ef6.wav'
+                    ? { ...sp, audio_url: '/api/reference/babar-clean.wav' }
+                    : sp,
+                );
+              }
+            }
+            return merged;
+          });
+        }
+        if (Array.isArray(data.takes) && data.takes.length > 0) {
+          setTakes((prev) => {
+            const existingIds = new Set(prev.map((t) => t.id));
+            const merged = [...prev];
+            for (const st of data.takes) {
+              if (!existingIds.has(st.id) && !st.title?.endsWith('— Preview')) {
+                merged.unshift(st);
+              }
+            }
+            return sanitizeTakesList(merged);
+          });
+        }
+      })
+      .catch(() => {});
+  }, [vaultKey, ownerHash]);
+
   useEffect(() => {
     try {
       localStorage.setItem('voicestudio.profiles.v2', JSON.stringify(profiles));
@@ -791,11 +1078,50 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         JSON.stringify(takes.filter((t) => !t.audioUrl.startsWith('blob:'))),
       );
     } catch {}
-  }, [takes]);
+
+    // Persist generated takes and custom profiles owned by this vault to server disk
+    const timer = setTimeout(() => {
+      const ownedProfiles = profiles.filter(
+        (p) => !isSystemVoiceProfile(p) && isOwnedByVault(p, ownerHash),
+      );
+      const ownedTakes = takes.filter(
+        (t) =>
+          !t.audioUrl.startsWith('blob:') &&
+          !isSystemVoiceTake(t) &&
+          isOwnedByVault(t, ownerHash),
+      );
+      fetch('/api/voices/persisted', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Voice-Owner-Hash': ownerHash,
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          ownerHash,
+          profiles: ownedProfiles,
+          takes: ownedTakes,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.ok && Array.isArray(res.takes)) {
+            const newest = res.takes.find((t: GenerationTake) => t.ownerHash === ownerHash) as
+              | GenerationTake
+              | undefined;
+            if (newest) {
+              upsertVoiceTakeInFirestore(newest, vaultKey);
+            }
+          }
+        })
+        .catch(() => {});
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [takes, profiles, ownerHash, vaultKey]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('voicestudio.dub.v1', JSON.stringify(dubProjects));
+      localStorage.setItem('voicestudio.dub.v3', JSON.stringify(dubProjects));
     } catch {}
   }, [dubProjects]);
 
@@ -833,23 +1159,110 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const restoreVaultKey = (newKey: string): boolean => {
+    try {
+      const normalized = saveVaultKey(newKey);
+      setVaultKey(normalized);
+      notify(`Switched active Voice Vault Key (${computeOwnerBadge(normalized)})`);
+      return true;
+    } catch (err: any) {
+      notify(err?.message || 'Invalid Vault Key format');
+      return false;
+    }
+  };
+
+  const canModifyProfile = (profile: VoiceProfile): boolean => {
+    if (!profile || isSystemVoiceProfile(profile)) return false;
+    return isOwnedByVault(profile, ownerHash);
+  };
+
+  const canModifyTake = (take: GenerationTake): boolean => {
+    if (!take || isSystemVoiceTake(take)) return false;
+    return isOwnedByVault(take, ownerHash);
+  };
+
   const addProfile = (data: Omit<VoiceProfile, 'id' | 'created_at'>): VoiceProfile => {
+    const visibility = data.visibility === 'public' ? 'public' : 'private';
     const created: VoiceProfile = {
       ...data,
       id: `vp_${Math.random().toString(36).slice(2, 9)}`,
+      locked: false,
+      visibility,
+      ownerHash,
+      ownerBadge,
       created_at: new Date().toISOString(),
     };
     setProfiles((prev) => [created, ...prev]);
     setSelectedVoiceId(created.id);
-    notify(`Saved voice profile "${created.name}"`);
+    upsertVoiceProfileInFirestore(created, vaultKey);
+    notify(
+      visibility === 'private'
+        ? `Saved "${created.name}" to your Private Browser Vault`
+        : `Shared "${created.name}" to Community Library (Read-Only for others)`,
+    );
     return created;
   };
 
   const updateProfile = (id: string, patch: Partial<VoiceProfile>) => {
-    setProfiles((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+    setProfiles((prev) =>
+      prev.map((p) => {
+        if (p.id === id) {
+          if (!canModifyProfile(p)) {
+            notify('Protected or community voice cannot be modified by another visitor');
+            return p;
+          }
+          const updated = { ...p, ...patch };
+          upsertVoiceProfileInFirestore(updated, vaultKey);
+          return updated;
+        }
+        return p;
+      }),
+    );
+  };
+
+  const toggleProfileVisibility = (id: string) => {
+    setProfiles((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        if (!canModifyProfile(p)) {
+          notify('Only the creator of this voice can change its visibility');
+          return p;
+        }
+        const nextVis: 'private' | 'public' = p.visibility === 'public' ? 'private' : 'public';
+        const updated: VoiceProfile = { ...p, visibility: nextVis };
+        upsertVoiceProfileInFirestore(updated, vaultKey);
+        notify(
+          nextVis === 'public'
+            ? `"${p.name}" is now Public (others can use it, only you can delete it)`
+            : `"${p.name}" is now Private to your Browser Vault`,
+        );
+        return updated;
+      }),
+    );
   };
 
   const deleteProfile = (id: string) => {
+    const target = profiles.find((p) => p.id === id);
+    if (!target) return;
+    if (isSystemVoiceProfile(target)) {
+      notify('Built-in Studio voices are protected and cannot be deleted');
+      return;
+    }
+    if (!canModifyProfile(target)) {
+      notify('Read-Only Community Voice: Only the creator who uploaded this voice can delete it');
+      return;
+    }
+
+    removeVoiceProfileFromFirestore(target, vaultKey);
+    fetch('/api/voices/delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Voice-Owner-Hash': ownerHash,
+      },
+      body: JSON.stringify({ kind: 'profile', id, ownerHash }),
+    }).catch(() => {});
+
     setProfiles((prev) => {
       const next = prev.filter((p) => p.id !== id);
       if (selectedVoiceId === id && next[0]) {
@@ -857,12 +1270,21 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
-    notify('Voice profile removed');
+    notify(`Deleted voice profile "${target.name}" from your Vault`);
   };
 
   const toggleStarProfile = (id: string) => {
     setProfiles((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, starred: !p.starred } : p)),
+      prev.map((p) => {
+        if (p.id === id) {
+          const updated = { ...p, starred: !p.starred };
+          if (canModifyProfile(p)) {
+            upsertVoiceProfileInFirestore(updated, vaultKey);
+          }
+          return updated;
+        }
+        return p;
+      }),
     );
   };
 
@@ -884,7 +1306,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const sourceProfile = profiles.find((p) => p.id === voiceId);
     const synth = synthesizeSpeechWav({ text, instruct, speed, seed });
     const audioUrl = presetAudioUrl || synth.audioUrl;
-    const takeId = `take_${Date.now().toString(36)}`;
+    const takeId = `take_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const take: GenerationTake = {
       id: takeId,
       title,
@@ -903,6 +1325,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       durationSec: synth.durationSec,
       audioUrl,
       starred: false,
+      locked: false,
+      visibility: 'private',
+      ownerHash,
+      ownerBadge,
       createdAt: new Date().toISOString(),
       peaks: synth.peaks,
     };
@@ -933,13 +1359,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       peaks: neural.peaks,
     };
     setTakes((prev) => [completedTake, ...prev.filter((t) => t.id !== takeId)]);
-    setNowPlaying({
+    upsertVoiceTakeInFirestore(completedTake, vaultKey);
+    startAudioElementPlayback({
+      id: `take-${completedTake.id}`,
       title: completedTake.title,
       subtitle: `${completedTake.voiceName} · ${completedTake.language} · ${completedTake.engine}`,
       audioUrl: neural.audioUrl,
       durationSec: neural.durationSec,
       peaks: neural.peaks,
       autoPlay: true,
+      forceRestart: true,
       text: completedTake.text,
       instruct: completedTake.instruct,
       language: completedTake.language,
@@ -954,14 +1383,210 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleStarTake = (id: string) => {
-    setTakes((prev) => prev.map((t) => (t.id === id ? { ...t, starred: !t.starred } : t)));
+    setTakes((prev) =>
+      prev.map((t) => {
+        if (t.id === id) {
+          const updated = { ...t, starred: !t.starred };
+          if (canModifyTake(t)) {
+            upsertVoiceTakeInFirestore(updated, vaultKey);
+          }
+          return updated;
+        }
+        return t;
+      }),
+    );
+  };
+
+  const toggleTakeVisibility = (id: string) => {
+    setTakes((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        if (!canModifyTake(t)) {
+          notify('Only the creator of this audio take can change its visibility');
+          return t;
+        }
+        const nextVis: 'private' | 'public' = t.visibility === 'public' ? 'private' : 'public';
+        const updated: GenerationTake = { ...t, visibility: nextVis };
+        upsertVoiceTakeInFirestore(updated, vaultKey);
+        notify(
+          nextVis === 'public'
+            ? 'Audio take shared to Public Library (Read-Only for others)'
+            : 'Audio take set to Private (Only your Browser Vault)',
+        );
+        return updated;
+      }),
+    );
   };
 
   const deleteTake = (id: string) => {
+    const target = takes.find((t) => t.id === id);
+    if (!target) return;
+    if (isSystemVoiceTake(target)) {
+      notify('Built-in Studio demo takes are protected and cannot be deleted');
+      return;
+    }
+    if (!canModifyTake(target)) {
+      notify('Read-Only Community Take: Only the creator who generated this clip can delete it');
+      return;
+    }
+
+    removeVoiceTakeFromFirestore(target, vaultKey);
+    fetch('/api/voices/delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Voice-Owner-Hash': ownerHash,
+      },
+      body: JSON.stringify({ kind: 'take', id, ownerHash }),
+    }).catch(() => {});
+
     setTakes((prev) => prev.filter((t) => t.id !== id));
+    notify('Audio take deleted from your Vault');
+  };
+
+  const isRealAudioSource = (url: string) =>
+    url.startsWith('data:audio/') ||
+    url.startsWith('blob:') ||
+    url.startsWith('/api/reference/') ||
+    url.startsWith('/generated-voices/') ||
+    url.startsWith('/assets/aistudio/');
+
+  const pauseOtherMediaElements = () => {
+    if (typeof document === 'undefined') return;
+    const mediaNodes = document.querySelectorAll('audio, video');
+    mediaNodes.forEach((node) => {
+      if (node !== globalAudioRef.current && node instanceof HTMLMediaElement && !node.paused) {
+        try {
+          node.pause();
+        } catch {}
+      }
+    });
+  };
+
+  const startAudioElementPlayback = (track: ActivePlayback) => {
+    playbackSeqRef.current += 1;
+    const activeSeq = playbackSeqRef.current;
+
+    stopBrowserSpeech();
+    pauseOtherMediaElements();
+
+    const normalizedUrl =
+      track.audioUrl === '/assets/aistudio/babar-voice-sample_74691ef6.wav'
+        ? '/api/reference/babar-clean.wav'
+        : track.audioUrl;
+
+    const normalizedTrack: ActivePlayback = {
+      ...track,
+      id: track.id || `${track.title}::${normalizedUrl}`,
+      audioUrl: normalizedUrl,
+    };
+
+    setNowPlaying(normalizedTrack);
+    setCurrentTime(0);
+    setDuration(normalizedTrack.durationSec || 5);
+
+    const el = globalAudioRef.current;
+    if (!el) return;
+
+    el.pause();
+    el.src = normalizedUrl;
+    el.playbackRate = playbackRate;
+    el.volume = 1.0;
+
+    if (normalizedTrack.autoPlay !== false) {
+      el.play()
+        .then(() => {
+          if (playbackSeqRef.current === activeSeq) {
+            setIsPlaying(true);
+          }
+        })
+        .catch(() => {
+          if (playbackSeqRef.current === activeSeq) {
+            setIsPlaying(false);
+          }
+        });
+    } else {
+      setIsPlaying(false);
+    }
+  };
+
+  const togglePlayPause = () => {
+    const el = globalAudioRef.current;
+    if (!el || !nowPlaying) return;
+    if (isPlaying && !el.paused) {
+      playbackSeqRef.current += 1;
+      el.pause();
+      stopBrowserSpeech();
+      setIsPlaying(false);
+    } else {
+      playbackSeqRef.current += 1;
+      const activeSeq = playbackSeqRef.current;
+      stopBrowserSpeech();
+      pauseOtherMediaElements();
+      if (el.ended || (duration > 0 && el.currentTime >= duration - 0.05)) {
+        el.currentTime = 0;
+        setCurrentTime(0);
+      }
+      el.playbackRate = playbackRate;
+      el.play()
+        .then(() => {
+          if (playbackSeqRef.current === activeSeq) {
+            setIsPlaying(true);
+          }
+        })
+        .catch(() => {
+          if (playbackSeqRef.current === activeSeq) {
+            setIsPlaying(false);
+          }
+        });
+    }
+  };
+
+  const pauseAudio = () => {
+    playbackSeqRef.current += 1;
+    const el = globalAudioRef.current;
+    if (el) {
+      el.pause();
+    }
+    stopBrowserSpeech();
+    setIsPlaying(false);
+  };
+
+  const seekAudio = (timeSec: number) => {
+    const clamped = Math.max(0, Math.min(duration || 0, timeSec));
+    setCurrentTime(clamped);
+    if (globalAudioRef.current) {
+      globalAudioRef.current.currentTime = clamped;
+    }
+  };
+
+  const cyclePlaybackRate = () => {
+    const rates = [0.75, 1.0, 1.25, 1.5];
+    const next = rates[(rates.indexOf(playbackRate) + 1) % rates.length];
+    setPlaybackRate(next);
+    if (globalAudioRef.current) {
+      globalAudioRef.current.playbackRate = next;
+    }
   };
 
   const playAudio = (playback: ActivePlayback) => {
+    const incomingId = playback.id || `${playback.title}::${playback.audioUrl}`;
+    const currentId = nowPlaying?.id || (nowPlaying ? `${nowPlaying.title}::${nowPlaying.audioUrl}` : '');
+
+    // Toggle play/pause ONLY if clicking the exact same item (by unique id)
+    if (!playback.forceRestart && nowPlaying && incomingId === currentId) {
+      togglePlayPause();
+      return;
+    }
+
+    // Immediately stop any currently playing audio before starting or synthesizing the next track
+    if (globalAudioRef.current && !globalAudioRef.current.paused) {
+      globalAudioRef.current.pause();
+    }
+    stopBrowserSpeech();
+    pauseOtherMediaElements();
+    setIsPlaying(false);
+
     let resolvedText = playback.text;
     let resolvedInstruct = playback.instruct;
     let resolvedLang = playback.language;
@@ -970,7 +1595,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     let resolvedKind: GenerationTake['kind'] = 'clone';
 
     const matchedTake = takes.find(
-      (t) => t.audioUrl === playback.audioUrl || t.title === playback.title,
+      (t) =>
+        (`take-${t.id}` === playback.id) ||
+        (t.audioUrl === playback.audioUrl && t.title === playback.title),
     );
     if (matchedTake) {
       resolvedText = resolvedText ?? matchedTake.text;
@@ -984,9 +1611,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     if (!resolvedText) {
       const matchedProfile = profiles.find(
         (p) =>
+          `profile-${p.id}` === playback.id ||
           p.name === playback.title ||
-          playback.title.startsWith(p.name) ||
-          p.audio_url === playback.audioUrl,
+          playback.title.startsWith(p.name),
       );
       if (matchedProfile) {
         resolvedText = matchedProfile.ref_text;
@@ -1035,24 +1662,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const finalInstruct = resolvedInstruct || '';
     const finalLang = resolvedLang || 'English';
 
-    // Real audio files (data:audio/, blob:, /api/reference/, or uploaded Babar reference files) play directly!
-    const isRealAudio =
-      playback.audioUrl.startsWith('data:audio/') ||
-      playback.audioUrl.startsWith('blob:') ||
-      playback.audioUrl.startsWith('/api/reference/') ||
-      playback.audioUrl === '/assets/aistudio/babar-voice-sample_74691ef6.wav' ||
-      playback.audioUrl === '/assets/aistudio/babar-voice-sample_1de63eeb.m4a';
+    const normalizedUrl =
+      playback.audioUrl === '/assets/aistudio/babar-voice-sample_74691ef6.wav'
+        ? '/api/reference/babar-clean.wav'
+        : playback.audioUrl;
+
+    const isRealAudio = isRealAudioSource(normalizedUrl);
 
     if (!isRealAudio) {
-      setNowPlaying({
-        ...playback,
-        autoPlay: false,
-        text: finalText,
-        instruct: finalInstruct,
-        language: finalLang,
-        speed: resolvedSpeed,
-        profileName: resolvedProfileName,
-      });
+      playbackSeqRef.current += 1;
+      const reqSeq = playbackSeqRef.current;
+      notify(`Synthesizing preview for "${playback.title}"…`);
       synthesizeNeuralSpeech({
         text: finalText,
         instruct: finalInstruct,
@@ -1061,8 +1681,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         kind: resolvedKind,
         speed: resolvedSpeed,
       }).then((neural) => {
-        setNowPlaying({
+        if (playbackSeqRef.current !== reqSeq) return;
+        startAudioElementPlayback({
           ...playback,
+          id: incomingId,
           audioUrl: neural.audioUrl,
           durationSec: neural.durationSec,
           peaks: neural.peaks,
@@ -1077,8 +1699,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    setNowPlaying({
+    startAudioElementPlayback({
       ...playback,
+      id: incomingId,
+      audioUrl: normalizedUrl,
       autoPlay: true,
       text: finalText,
       instruct: finalInstruct,
@@ -1088,7 +1712,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const closeNowPlaying = () => setNowPlaying(null);
+  const closeNowPlaying = () => {
+    pauseAudio();
+    setNowPlaying(null);
+    setCurrentTime(0);
+  };
 
   const updateDubProject = (id: string, updater: (prev: DubProject) => DubProject) => {
     setDubProjects((prev) =>
@@ -1254,6 +1882,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setContextSidebarOpen,
         commandPaletteOpen,
         setCommandPaletteOpen,
+        vaultKey,
+        ownerHash,
+        ownerBadge,
+        restoreVaultKey,
+        canModifyProfile,
+        canModifyTake,
+        toggleProfileVisibility,
+        toggleTakeVisibility,
         profiles,
         selectedVoiceId,
         setSelectedVoiceId,
@@ -1276,7 +1912,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         toggleStarTake,
         deleteTake,
         nowPlaying,
+        isPlaying,
+        currentTime,
+        duration,
+        playbackRate,
         playAudio,
+        togglePlayPause,
+        pauseAudio,
+        seekAudio,
+        cyclePlaybackRate,
         closeNowPlaying,
         dubProjects,
         activeDubId,
@@ -1308,6 +1952,42 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         notify,
       }}
     >
+      <audio
+        ref={globalAudioRef}
+        preload="auto"
+        className="hidden"
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => {
+          if (Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0) {
+            setDuration(e.currentTarget.duration);
+          }
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => setIsPlaying(false)}
+        onError={() => {
+          setIsPlaying(false);
+          const errSeq = playbackSeqRef.current;
+          if (nowPlaying?.text) {
+            synthesizeNeuralSpeech({
+              text: nowPlaying.text,
+              instruct: nowPlaying.instruct || '',
+              language: nowPlaying.language || 'English',
+              profileName: nowPlaying.profileName || nowPlaying.title,
+              speed: nowPlaying.speed || 1.0,
+            }).then((neural) => {
+              if (
+                playbackSeqRef.current === errSeq &&
+                globalAudioRef.current &&
+                neural.audioUrl
+              ) {
+                globalAudioRef.current.src = neural.audioUrl;
+                globalAudioRef.current.play().catch(() => {});
+              }
+            });
+          }
+        }}
+      />
       {children}
     </StudioContext.Provider>
   );

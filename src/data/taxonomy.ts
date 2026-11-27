@@ -1132,7 +1132,7 @@ export const INITIAL_VOICE_PROFILES: VoiceProfile[] = [
       'دیکھیں میرے خیال سے رسپانسبلٹی پوری جو ہے وہ الیون اے سائیڈ کی ہوتی ہے، یہ نہیں کہ بولرز اگر کریں گے بیس آؤٹ تو بیٹسمینوں کا بھی رسپانسبلٹی ہے کہ وہ رنز کریں۔',
     instruct: 'male, young adult, moderate pitch, calm pakistani urdu-english press conference cadence',
     personality: 'casual',
-    audio_url: '/assets/aistudio/babar-voice-sample_74691ef6.wav',
+    audio_url: '/api/reference/babar-clean.wav',
     starred: true,
     created_at: '2026-10-26T10:00:00Z',
   },
@@ -1347,11 +1347,11 @@ export const INITIAL_MODEL_CATALOG: ModelCatalogItem[] = [
 ];
 
 export const DUBBING_DEMO_MANIFEST = {
-  version: '0.3.0',
+  version: '0.4.0',
   source: {
     code: 'en',
     label: 'English',
-    video: '/samples/demo/dubbing/source.mp4',
+    video: '/samples/demo/dubbing/source.mp4?v=hd2',
     srt: '/samples/demo/dubbing/source.srt',
     script:
       'VoiceStudio is a desktop app for voice cloning, video dubbing, and voice design. It runs entirely on your machine. No accounts, no cloud, no API keys. Just open the app and start creating.',
@@ -1360,7 +1360,7 @@ export const DUBBING_DEMO_MANIFEST = {
     {
       code: 'es',
       label: 'Español',
-      video: '/samples/demo/dubbing/dubbed_es.mp4',
+      video: '/samples/demo/dubbing/dubbed_es.mp4?v=hd2',
       srt: '/samples/demo/dubbing/dubbed_es.srt',
       script:
         'VoiceStudio es una aplicación de escritorio para clonación de voz, doblaje de vídeo y diseño de voz. Funciona completamente en tu máquina. Sin cuentas, sin nube, sin claves de API. Solo abre la aplicación y comienza a crear.',
@@ -1368,7 +1368,7 @@ export const DUBBING_DEMO_MANIFEST = {
     {
       code: 'fr',
       label: 'Français',
-      video: '/samples/demo/dubbing/dubbed_fr.mp4',
+      video: '/samples/demo/dubbing/dubbed_fr.mp4?v=hd2',
       srt: '/samples/demo/dubbing/dubbed_fr.srt',
       script:
         "VoiceStudio est une application de bureau pour le clonage de voix, le doublage vidéo et la conception vocale. Elle fonctionne entièrement sur votre machine. Pas de compte, pas de cloud, pas de clé d'API. Ouvrez l'application et commencez à créer.",
@@ -1376,7 +1376,7 @@ export const DUBBING_DEMO_MANIFEST = {
     {
       code: 'zh',
       label: '中文',
-      video: '/samples/demo/dubbing/dubbed_zh.mp4',
+      video: '/samples/demo/dubbing/dubbed_zh.mp4?v=hd2',
       srt: '/samples/demo/dubbing/dubbed_zh.srt',
       script:
         'VoiceStudio 是一款桌面应用，用于语音克隆、视频配音和声音设计。它完全在你的电脑上运行。无需账户，无需云端，无需 API 密钥。打开应用即可开始创作。',
@@ -1384,7 +1384,7 @@ export const DUBBING_DEMO_MANIFEST = {
     {
       code: 'ja',
       label: '日本語',
-      video: '/samples/demo/dubbing/dubbed_ja.mp4',
+      video: '/samples/demo/dubbing/dubbed_ja.mp4?v=hd2',
       srt: '/samples/demo/dubbing/dubbed_ja.srt',
       script:
         'VoiceStudioは、ボイスクローン、ビデオ吹き替え、ボイスデザインのためのデスクトップアプリです。すべてお使いのコンピュータ上で動作します。アカウント、クラウド、APIキーは不要です。アプリを開けば、すぐに制作を始められます。',

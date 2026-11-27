@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="img-wf-title img-wf-desc">
+  <title id="img-wf-title">Interactive Split-Screen Image Compressor (20KB, 50KB, 100KB) and Private Client-Side PDF Engine</title>
+  <desc id="img-wf-desc">Visual comparison showing a 2.4 MB photo compressed to an exact 48.2 KB WebP/JPEG file (98% reduction) with live split-screen sharpness verification, alongside 100% client-side WebAssembly PDF merge, split, and compression.</desc>
+  <defs>
+    <linearGradient id="iBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="55%" stop-color="#0d1522" />
+      <stop offset="100%" stop-color="#091e1a" />
+    </linearGradient>
+    <linearGradient id="iCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#0f1117" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="420" rx="28" fill="url(#iBg)" />
+  <rect x="1" y="1" width="1198" height="418" rx="27" fill="none" stroke="#27272a" stroke-width="2" />
+
+  <text x="48" y="52" fill="#38bdf8" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="800" letter-spacing="1.5">100% IN-BROWSER WEBASSEMBLY &amp; CANVAS · ZERO CLOUD UPLOADS</text>
+  <text x="48" y="84" fill="#fafafa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="24" font-weight="800">Split-Screen Exact-KB Image Compression &amp; Zero-Upload PDF Privacy</text>
+
+  <!-- Left: Split-Screen Image Comparison -->
+  <g transform="translate(48, 114)">
+    <rect width="536" height="262" rx="22" fill="url(#iCard)" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.5" />
+    <text x="28" y="40" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">INTERACTIVE BEFORE / AFTER SPLIT SLIDER</text>
+    <text x="28" y="70" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">Auto-Fit Exact 20KB, 50KB, 100KB &amp; 200KB Portals</text>
+
+    <!-- Split screen visual box -->
+    <rect x="28" y="92" width="480" height="144" rx="16" fill="#09090b" stroke="#27272a" />
+    <rect x="28" y="92" width="240" height="144" rx="16" fill="#18181b" />
+    <line x1="268" y1="92" x2="268" y2="236" stroke="#ef4444" stroke-width="3" />
+    <circle cx="268" cy="164" r="16" fill="#dc2626" stroke="#ffffff" stroke-width="2" />
+    <text x="268" y="169" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">↔</text>
+
+    <!-- Left side label -->
+    <text x="48" y="128" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">ORIGINAL PHOTO</text>
+    <text x="48" y="162" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800">2,410 KB</text>
+    <text x="48" y="188" fill="#71717a" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5">Uncompressed Camera JPG</text>
+    <text x="48" y="212" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="11.5">3000 × 2000 px</text>
+
+    <!-- Right side label -->
+    <text x="292" y="128" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">COMPRESSED OUTPUT</text>
+    <text x="292" y="162" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="24" font-weight="800">48.2 KB (-98%)</text>
+    <text x="292" y="188" fill="#d4d4d8" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5">Portal-Ready WebP / JPEG</text>
+    <text x="292" y="212" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="11.5">100% Crisp Text &amp; Edges</text>
+  </g>
+
+  <!-- Right: Private PDF & FBR Calculator Matrix -->
+  <g transform="translate(616, 114)">
+    <rect width="536" height="262" rx="22" fill="url(#iCard)" stroke="#27272a" stroke-width="1.5" />
+    <text x="28" y="40" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">LOCAL RAM EXECUTION · ZERO SERVER RETENTION</text>
+    <text x="28" y="70" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">Confidential PDF Suite &amp; FBR Tax Calculators</text>
+
+    <g transform="translate(28, 94)">
+      <rect width="480" height="64" rx="14" fill="#09090b" stroke="#27272a" />
+      <text x="20" y="27" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14.5" font-weight="700">Merge, Split, Compress &amp; Convert PDF in Local Memory</text>
+      <text x="20" y="48" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5">Contracts, bank statements &amp; IDs never leave your browser tab.</text>
+    </g>
+
+    <g transform="translate(28, 172)">
+      <rect width="480" height="64" rx="14" fill="#09090b" stroke="#27272a" />
+      <text x="20" y="27" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14.5" font-weight="700">2025–2026 Pakistan FBR Salary Tax, Loan EMI &amp; CGPA</text>
+      <text x="20" y="48" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="12.5">Instant monthly/annual tax slab breakdowns &amp; amortization charts.</text>
+    </g>
+  </g>
+</svg>

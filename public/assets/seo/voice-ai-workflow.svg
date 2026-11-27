@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="voice-wf-title voice-wf-desc">
+  <title id="voice-wf-title">24kHz AI Voice Cloning, Babar Azam Voice Generator and Video Dubbing 3-Step Workflow</title>
+  <desc id="voice-wf-desc">Step 1: Select 24kHz Babar Azam preset or upload a 10-second WAV, MP3, or iPhone M4A reference clip. Step 2: Enter script in English, Urdu, Hindi, or 646 languages with neural stability tuning. Step 3: Export studio 24kHz WAV/MP3 audio or lip-synced dubbed MP4 video with SRT subtitles.</desc>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="50%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#1f0909" />
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#0f0f12" />
+    </linearGradient>
+    <linearGradient id="redAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dc2626" />
+      <stop offset="100%" stop-color="#ef4444" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="420" rx="28" fill="url(#bgGrad)" />
+  <rect x="1" y="1" width="1198" height="418" rx="27" fill="none" stroke="#27272a" stroke-width="2" />
+
+  <!-- Top Header -->
+  <text x="48" y="52" fill="#ef4444" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="800" letter-spacing="1.5">24KHZ NEURAL VOICE STUDIO ARCHITECTURE · ZERO WATERMARKS</text>
+  <text x="48" y="84" fill="#fafafa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="24" font-weight="800">How Instant AI Voice Cloning &amp; Multilingual Video Dubbing Works</text>
+
+  <!-- Step 1 Card -->
+  <g transform="translate(48, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#cardGrad)" stroke="#27272a" stroke-width="1.5" />
+    <rect x="24" y="24" width="78" height="28" rx="14" fill="#dc2626" fill-opacity="0.18" stroke="#dc2626" stroke-width="1" />
+    <text x="63" y="43" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">STEP 01</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">1. Reference Voice Input</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Pick pre-calibrated 24kHz Babar Azam</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">or upload any 6–15s WAV, MP3, or</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">iPhone Voice Memo (.m4a) sample.</text>
+
+    <!-- Waveform visual -->
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <g fill="#ef4444">
+      <rect x="44" y="200" width="5" height="16" rx="2.5" />
+      <rect x="56" y="190" width="5" height="36" rx="2.5" />
+      <rect x="68" y="185" width="5" height="46" rx="2.5" />
+      <rect x="80" y="196" width="5" height="24" rx="2.5" />
+      <rect x="92" y="188" width="5" height="40" rx="2.5" />
+      <rect x="104" y="202" width="5" height="12" rx="2.5" />
+      <rect x="116" y="184" width="5" height="48" rx="2.5" />
+      <rect x="128" y="192" width="5" height="32" rx="2.5" />
+      <rect x="140" y="198" width="5" height="20" rx="2.5" />
+      <rect x="152" y="186" width="5" height="44" rx="2.5" />
+      <rect x="164" y="194" width="5" height="28" rx="2.5" />
+    </g>
+    <text x="190" y="212" fill="#e4e4e7" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600">24kHz Mono WAV</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M398 245 L422 245" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 4" />
+  <polygon points="420,239 430,245 420,251" fill="#ef4444" />
+
+  <!-- Step 2 Card -->
+  <g transform="translate(430, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#cardGrad)" stroke="#dc2626" stroke-opacity="0.5" stroke-width="1.5" />
+    <rect x="24" y="24" width="78" height="28" rx="14" fill="#dc2626" fill-opacity="0.18" stroke="#dc2626" stroke-width="1" />
+    <text x="63" y="43" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">STEP 02</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">2. Zero-Shot Acoustic Clone</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Type your script in English, Urdu, Hindi,</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Arabic, or 646 languages. Neural pitch,</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">cadence &amp; timbre match in ~2.5s.</text>
+
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <text x="42" y="202" fill="#fca5a5" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">LANG: EN · UR · HI · AR +640</text>
+    <text x="42" y="223" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="11.5">Latency: ~2.4s · Guidance: 2.2x</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M780 245 L804 245" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 4" />
+  <polygon points="802,239 812,245 802,251" fill="#ef4444" />
+
+  <!-- Step 3 Card -->
+  <g transform="translate(812, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#cardGrad)" stroke="#27272a" stroke-width="1.5" />
+    <rect x="24" y="24" width="78" height="28" rx="14" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
+    <text x="63" y="43" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">STEP 03</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">3. Studio WAV, MP3 &amp; Dub</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Download clean 24kHz WAV / 320kbps</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">MP3 voiceovers, or mux lip-synced</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">dubbed audio onto MP4 with SRTs.</text>
+
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <circle cx="52" cy="207" r="14" fill="#dc2626" />
+    <polygon points="49,200 49,214 60,207" fill="#ffffff" />
+    <text x="78" y="203" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="700">Export Ready · 0 Watermarks</text>
+    <text x="78" y="222" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="11.5">WAV · MP3 · MP4 Dub · SRT</text>
+  </g>
+</svg>

@@ -58,7 +58,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
     e.preventDefault();
     const name = newCharName.trim();
     if (!name) return;
-    const palette = ['#F47FA3', '#F7AE73', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
+    const palette = ['#10B981', '#06B6D4', '#38bdf8', '#a78bfa', '#34d399', '#fbbf24'];
     updateLongformProject(project.id, (prev) => ({
       ...prev,
       characters: [
@@ -179,8 +179,8 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
 
     setTimeout(() => setRenderProgress(56), 250);
     setTimeout(() => setRenderProgress(88), 500);
-    setTimeout(() => {
-      const take = createSynthesisTake({
+    setTimeout(async () => {
+      const take = await createSynthesisTake({
         title: `${project.title} (${project.outputFormat.toUpperCase()} Master)`,
         text: fullText.slice(0, 260) || project.title,
         voiceId: defaultVoice.id,
@@ -234,12 +234,12 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-6">
+    <div className="mx-auto max-w-7xl w-full space-y-5 sm:space-y-6 p-2 sm:p-4 lg:p-5">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Setup, Cast & Mastering Pane (4 cols) */}
         <div className="space-y-4 lg:col-span-4">
           {/* Fixed Setup Card */}
-          <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#110f17] p-4">
+          <section className="space-y-3 rounded-xl border border-slate-800/80 bg-[var(--surface-panel)] p-4">
             <div className="flex items-center gap-2">
               {mode === 'stories' ? (
                 <AudioLinesIcon className="size-4 text-sky-400" />
@@ -349,18 +349,18 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                       globalSpeed: Number(e.target.value),
                     }))
                   }
-                  className="mt-2.5 w-full accent-[#F47FA3]"
+                  className="mt-2.5 w-full accent-[var(--brand-primary)]"
                 />
               </div>
             </div>
           </section>
 
           {/* Character Cast Section */}
-          <section className="space-y-3 rounded-xl border border-zinc-800/80 bg-[#110f17] p-4">
+          <section className="space-y-3 rounded-xl border border-slate-800/80 bg-[var(--surface-panel)] p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <UsersRoundIcon className="size-4 text-[#F47FA3]" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                <UsersRoundIcon className="size-4 text-[var(--brand-primary)]" />
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   Character Cast ({project.characters.length})
                 </h2>
               </div>
@@ -415,8 +415,8 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
           </section>
 
           {/* Pronunciation Dictionary */}
-          <section className="space-y-2.5 rounded-xl border border-zinc-800/80 bg-[#110f17] p-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+          <section className="space-y-2.5 rounded-xl border border-slate-800/80 bg-[var(--surface-panel)] p-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Pronunciation Lexicon ({project.pronunciations.length})
             </h2>
             {duplicatePronWord && (
@@ -429,11 +429,11 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
               {project.pronunciations.map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between rounded border border-zinc-800/70 bg-zinc-900/40 px-2.5 py-1 text-xs"
+                  className="flex items-center justify-between rounded border border-slate-800/70 bg-slate-900/40 px-2.5 py-1 text-xs"
                 >
                   <span>
-                    <strong className="text-zinc-200">{p.word}</strong> →{' '}
-                    <span className="text-[#F7AE73]">{p.replacement}</span>
+                    <strong className="text-slate-200">{p.word}</strong> →{' '}
+                    <span className="text-[var(--brand-secondary)]">{p.replacement}</span>
                   </span>
                   <button
                     type="button"
@@ -491,19 +491,19 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
           </section>
 
           {/* Pinned Render & Export Tracker */}
-          <section className="space-y-3 rounded-xl border border-[#F47FA3]/40 bg-[#161120] p-4">
+          <section className="space-y-3 rounded-xl border border-[var(--brand-primary)]/40 bg-[var(--surface-elevated)] p-4">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-zinc-100">Longform Render & Chapter Export</span>
+              <span className="font-semibold text-slate-100">Longform Render & Chapter Export</span>
               {isRendering && (
-                <span className="font-mono text-[#F47FA3]">{renderProgress}% · 3.4x RTF</span>
+                <span className="font-mono text-[var(--brand-primary)]">{renderProgress}% · 3.4x RTF</span>
               )}
             </div>
 
             {isRendering && (
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                 <div
                   style={{ width: `${renderProgress}%` }}
-                  className="h-full bg-gradient-to-r from-[#F47FA3] to-[#F7AE73] transition-all"
+                  className="h-full bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-secondary)] transition-all"
                 />
               </div>
             )}
@@ -512,7 +512,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
               type="button"
               disabled={isRendering || Boolean(duplicatePronWord)}
               onClick={handleRenderProject}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#F47FA3] to-[#F7AE73] py-2 text-xs font-semibold text-zinc-950 shadow-md disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[var(--brand-primary)] to-[var(--brand-secondary)] py-2 text-xs font-semibold text-slate-950 shadow-md disabled:opacity-50"
             >
               <SparklesIcon className="size-4" />
               <span>
@@ -527,18 +527,18 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                 <a
                   href={project.lastRenderUrl}
                   download={`${project.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.${project.outputFormat}`}
-                  className="flex items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 py-1.5 text-xs text-zinc-200 hover:border-zinc-600"
+                  className="flex items-center justify-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs text-slate-200 hover:border-slate-600"
                 >
-                  <DownloadIcon className="size-3.5 text-[#F47FA3]" />
+                  <DownloadIcon className="size-3.5 text-[var(--brand-primary)]" />
                   <span>Save {project.outputFormat.toUpperCase()}</span>
                 </a>
               )}
               <button
                 type="button"
                 onClick={handleExportCueSheet}
-                className="flex items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 py-1.5 text-xs text-zinc-200 hover:border-zinc-600"
+                className="flex items-center justify-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs text-slate-200 hover:border-slate-600"
               >
-                <FileTextIcon className="size-3.5 text-[#F7AE73]" />
+                <FileTextIcon className="size-3.5 text-[var(--brand-secondary)]" />
                 <span>Cue Sheet (.txt)</span>
               </button>
             </div>
@@ -548,13 +548,13 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
         {/* Right Editor Pane (8 cols) */}
         <div className="space-y-4 lg:col-span-8">
           {mode === 'stories' ? (
-            <section className="rounded-xl border border-zinc-800/80 bg-[#110f17] p-4">
+            <section className="rounded-xl border border-slate-800/80 bg-[var(--surface-panel)] p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-zinc-100">
+                  <h2 className="text-sm font-semibold text-slate-100">
                     Multi-Voice Story Script ({project.lines.length} blocks)
                   </h2>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-400">
                     Assign a character per line, insert `# Chapter` headings, or auto-cast dialogue.
                   </p>
                 </div>
@@ -562,7 +562,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                   <button
                     type="button"
                     onClick={() => setShowImportBox((v) => !v)}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-[#F47FA3]/50"
+                    className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-[var(--brand-primary)]/50"
                   >
                     Auto-Cast / Import Text
                   </button>
@@ -584,7 +584,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                         ],
                       }))
                     }
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 hover:border-zinc-600"
+                    className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 hover:border-slate-600"
                   >
                     + Chapter Heading
                   </button>
@@ -604,7 +604,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                         ],
                       }))
                     }
-                    className="flex items-center gap-1 rounded-md bg-[#F47FA3] px-3 py-1.5 text-xs font-semibold text-zinc-950"
+                    className="flex items-center gap-1 rounded-md bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-semibold text-slate-950"
                   >
                     <PlusIcon className="size-3.5" />
                     <span>Add Line</span>
@@ -613,8 +613,8 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
               </div>
 
               {showImportBox && (
-                <div className="mb-4 space-y-2 rounded-lg border border-[#F47FA3]/40 bg-[#181324] p-3">
-                  <div className="text-xs font-medium text-zinc-200">
+                <div className="mb-4 space-y-2 rounded-lg border border-[var(--brand-primary)]/40 bg-[var(--surface-elevated)] p-3">
+                  <div className="text-xs font-medium text-slate-200">
                     Paste screenplay (`Speaker: Dialogue`), Markdown chapters, or prose to Auto-Cast:
                   </div>
                   <textarea
@@ -622,20 +622,20 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                     value={importBuffer}
                     onChange={(e) => setImportBuffer(e.target.value)}
                     placeholder={`# Chapter 2: The Harbor\nNarrator: The mist rose over the water.\nElena: Look at the lighthouse tower!`}
-                    className="w-full rounded border border-zinc-800 bg-zinc-950 p-2.5 text-xs text-zinc-100"
+                    className="w-full rounded border border-slate-800 bg-slate-950 p-2.5 text-xs text-slate-100"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setShowImportBox(false)}
-                      className="text-xs text-zinc-400"
+                      className="text-xs text-slate-400"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={handleAutoCastBuffer}
-                      className="rounded bg-[#F47FA3] px-3 py-1 text-xs font-semibold text-zinc-950"
+                      className="rounded bg-[var(--brand-primary)] px-3 py-1 text-xs font-semibold text-slate-950"
                     >
                       Auto-Cast into Lines
                     </button>
@@ -692,7 +692,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
-                            style={{ backgroundColor: char?.color || '#F47FA3' }}
+                            style={{ backgroundColor: char?.color || '#10B981' }}
                             className="size-2.5 rounded-full"
                           />
                           <SearchableSelect
@@ -715,7 +715,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                             className="w-40"
                           />
                           {line.speedOverride && (
-                            <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                               {line.speedOverride}x speed
                             </span>
                           )}
@@ -725,16 +725,16 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                           <button
                             type="button"
                             onClick={() => handleAuditionLine(line)}
-                            className="flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-[#F47FA3]"
+                            className="flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-[var(--brand-primary)]"
                           >
-                            <PlayIcon className="size-3 fill-current text-[#F47FA3]" />
+                            <PlayIcon className="size-3 fill-current text-[var(--brand-primary)]" />
                             <span>Audition</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleMoveLine(idx, -1)}
                             disabled={idx === 0}
-                            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 disabled:opacity-30"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
                           >
                             <ArrowUpIcon className="size-3.5" />
                           </button>
@@ -742,7 +742,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                             type="button"
                             onClick={() => handleMoveLine(idx, 1)}
                             disabled={idx === project.lines.length - 1}
-                            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 disabled:opacity-30"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 disabled:opacity-30"
                           >
                             <ArrowDownIcon className="size-3.5" />
                           </button>
@@ -754,7 +754,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                                 lines: prev.lines.filter((l) => l.id !== line.id),
                               }))
                             }
-                            className="rounded p-1 text-zinc-500 hover:text-rose-400"
+                            className="rounded p-1 text-slate-500 hover:text-rose-400"
                           >
                             <Trash2Icon className="size-3.5" />
                           </button>
@@ -772,7 +772,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                             ),
                           }))
                         }
-                        className="w-full rounded-lg border border-zinc-800 bg-zinc-950/90 p-2.5 text-sm text-zinc-100 focus:border-[#F47FA3] focus:outline-none"
+                        className="w-full rounded-lg border border-slate-800 bg-slate-950/90 p-2.5 text-sm text-slate-100 focus:border-[var(--brand-primary)] focus:outline-none"
                       />
                     </div>
                   );
@@ -781,18 +781,18 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
             </section>
           ) : (
             /* Audiobook Manuscript Mode */
-            <section className="space-y-4 rounded-xl border border-zinc-800/80 bg-[#110f17] p-4">
+            <section className="space-y-4 rounded-xl border border-slate-800/80 bg-[var(--surface-panel)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-zinc-100">
+                  <h2 className="text-sm font-semibold text-slate-100">
                     Audiobook Manuscript Editor ({chaptersParsed.length} Chapters Detected)
                   </h2>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-400">
                     Use `# Chapter Title` for M4B chapter markers and `[voice: Name]` for inline
                     character switching.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-zinc-400">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
                   <span>Author:</span>
                   <input
                     type="text"
@@ -803,7 +803,7 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                         author: e.target.value,
                       }))
                     }
-                    className="h-7 rounded border border-zinc-800 bg-zinc-950 px-2 text-xs text-zinc-200"
+                    className="h-7 rounded border border-slate-800 bg-slate-950 px-2 text-xs text-slate-200"
                   />
                 </div>
               </div>
@@ -817,21 +817,21 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                     manuscript: e.target.value,
                   }))
                 }
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950/90 p-4 font-serif text-sm leading-relaxed text-zinc-100 focus:border-[#F47FA3] focus:outline-none"
+                className="w-full rounded-xl border border-slate-800 bg-slate-950/90 p-4 font-serif text-sm leading-relaxed text-slate-100 focus:border-[var(--brand-primary)] focus:outline-none"
               />
 
               {/* Chapter Plan & Audition List */}
-              <div className="space-y-2 border-t border-zinc-800/80 pt-3">
-                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              <div className="space-y-2 border-t border-slate-800/80 pt-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   Parsed Chapter Plan & Auditions
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {chaptersParsed.map((chTitle, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-xs"
                     >
-                      <span className="truncate font-medium text-zinc-200">{chTitle}</span>
+                      <span className="truncate font-medium text-slate-200">{chTitle}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -850,9 +850,9 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                             peaks: synth.peaks,
                           });
                         }}
-                        className="flex items-center gap-1 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] text-zinc-200 hover:border-[#F47FA3]"
+                        className="flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:border-[var(--brand-primary)]"
                       >
-                        <PlayIcon className="size-3 fill-current text-[#F47FA3]" />
+                        <PlayIcon className="size-3 fill-current text-[var(--brand-primary)]" />
                         <span>Audition</span>
                       </button>
                     </div>

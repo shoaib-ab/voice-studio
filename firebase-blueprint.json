@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "VoiceProfileRecord": {
+      "title": "VoiceProfileRecord",
+      "description": "A saved cloned or designed voice profile in VoiceStudio with zero-auth vault ownership.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["clone", "design", "preset"]
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "engine": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "instruct": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "ref_text": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "audio_url": {
+          "type": "string",
+          "maxLength": 850000
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "public", "system"]
+        },
+        "ownerHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerBadge": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "workspaceId", "name", "kind", "language", "engine", "instruct", "created_at"]
+    },
+    "VoiceTakeRecord": {
+      "title": "VoiceTakeRecord",
+      "description": "A synthesized audio take generated from a cloned or designed voice with zero-auth vault ownership.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "voiceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "voiceName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["clone", "design", "preset", "dub"]
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "engine": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "instruct": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "speed": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "audioUrl": {
+          "type": "string",
+          "maxLength": 850000
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "public", "system"]
+        },
+        "ownerHash": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerBadge": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "workspaceId", "title", "text", "voiceId", "voiceName", "kind", "language", "engine", "audioUrl", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/voiceProfiles/{profileId}": {
+      "schema": "VoiceProfileRecord",
+      "description": "Persistent cloned and designed voice profiles."
+    },
+    "/voiceTakes/{takeId}": {
+      "schema": "VoiceTakeRecord",
+      "description": "Persistent generated speech audio takes."
+    }
+  }
+}

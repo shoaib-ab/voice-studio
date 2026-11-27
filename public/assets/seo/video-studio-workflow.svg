@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="vid-wf-title vid-wf-desc">
+  <title id="vid-wf-title">Lossless Online Video Editor, Voice Extractor and Cinema Color Grading Pipeline</title>
+  <desc id="vid-wf-desc">Visual overview of TheSwiftTools Video Studio: Lossless MP4/MOV/WebM stream trimming, 320kbps MP3 and 24kHz WAV vocal extraction, 8 Cinema LUT filters, and up to 80% H.264 CRF compression with zero watermarks.</desc>
+  <defs>
+    <linearGradient id="vBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="55%" stop-color="#13131a" />
+      <stop offset="100%" stop-color="#17152b" />
+    </linearGradient>
+    <linearGradient id="vCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#0f0f14" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="420" rx="28" fill="url(#vBg)" />
+  <rect x="1" y="1" width="1198" height="418" rx="27" fill="none" stroke="#27272a" stroke-width="2" />
+
+  <text x="48" y="52" fill="#818cf8" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="800" letter-spacing="1.5">BROWSER &amp; FFMPEG VIDEO PIPELINE · ZERO QUALITY LOSS</text>
+  <text x="48" y="84" fill="#fafafa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="24" font-weight="800">Lossless Video Trimming, Voice Extraction &amp; Cinema Grading Workflow</text>
+
+  <!-- Card 1 -->
+  <g transform="translate(48, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#vCard)" stroke="#27272a" stroke-width="1.5" />
+    <rect x="24" y="24" width="112" height="28" rx="14" fill="#6366f1" fill-opacity="0.18" stroke="#6366f1" stroke-width="1" />
+    <text x="80" y="43" text-anchor="middle" fill="#a5b4fc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">STREAM COPY</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">Frame-Exact Video Cutter</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Set millisecond in/out markers on</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">MP4, MOV, or WebM clips without</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">generation loss or re-encoding blur.</text>
+
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <rect x="44" y="192" width="180" height="30" rx="6" fill="#dc2626" fill-opacity="0.22" stroke="#ef4444" stroke-width="1.5" />
+    <text x="134" y="212" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">00:04.20 ── 00:18.85</text>
+    <text x="242" y="212" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">1080p</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g transform="translate(430, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#vCard)" stroke="#6366f1" stroke-opacity="0.45" stroke-width="1.5" />
+    <rect x="24" y="24" width="118" height="28" rx="14" fill="#dc2626" fill-opacity="0.18" stroke="#dc2626" stroke-width="1" />
+    <text x="83" y="43" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">AUDIO ENGINE</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">Extract or Mix Voice Tracks</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Rip clean speech as 320kbps MP3 or</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">24kHz WAV with -16 LUFS leveling, or</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">blend new voiceovers onto video.</text>
+
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <text x="42" y="202" fill="#e4e4e7" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">320kbps MP3 · 24kHz WAV</text>
+    <text x="42" y="222" fill="#818cf8" font-family="JetBrains Mono, monospace" font-size="11.5">1-Click Send to Voice Cloning →</text>
+  </g>
+
+  <!-- Card 3 -->
+  <g transform="translate(812, 114)">
+    <rect width="340" height="262" rx="22" fill="url(#vCard)" stroke="#27272a" stroke-width="1.5" />
+    <rect x="24" y="24" width="118" height="28" rx="14" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
+    <text x="83" y="43" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">UP TO -80% SIZE</text>
+    <text x="24" y="82" fill="#ffffff" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="19" font-weight="800">8 Cinema LUTs &amp; Compress</text>
+    <text x="24" y="110" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">Apply Teal &amp; Orange, Noir, or Vintage</text>
+    <text x="24" y="130" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">color grading, crop to 9:16 TikTok, and</text>
+    <text x="24" y="150" fill="#a1a1aa" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13.5" font-weight="500">shrink MP4 size up to 80% for Discord.</text>
+
+    <rect x="24" y="176" width="292" height="62" rx="14" fill="#09090b" stroke="#27272a" />
+    <text x="42" y="202" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="12">42.6 MB Raw</text>
+    <text x="148" y="202" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">→ 7.8 MB H.264 (-81%)</text>
+    <text x="42" y="222" fill="#e4e4e7" font-family="JetBrains Mono, monospace" font-size="11.5">16:9 YouTube · 9:16 Reels · 1:1</text>
+  </g>
+</svg>

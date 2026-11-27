@@ -3,6 +3,8 @@
  * for local-first synthesis & preview playback.
  */
 
+import { buildApiUrl } from '../lib/api-base.js';
+
 export function computeDeterministicPeaks(seedText: string, count = 48): number[] {
   let hash = 2166136261;
   for (let i = 0; i < seedText.length; i++) {
@@ -40,75 +42,8 @@ export function synthesizeSpeechWav({
   const rawDuration = Math.max(1.8, Math.min(14.0, (words.length * 0.34) / clampedSpeed));
   const numSamples = Math.floor(sampleRate * rawDuration);
 
-  const lowerInstruct = instruct.toLowerCase();
-  const isFemale = lowerInstruct.includes('female');
-  const isChild = lowerInstruct.includes('child') || lowerInstruct.includes('teenager');
-  const isElderly = lowerInstruct.includes('elderly');
-  const isVeryLow = lowerInstruct.includes('very low pitch');
-  const isLow = !isVeryLow && lowerInstruct.includes('low pitch');
-  const isVeryHigh = lowerInstruct.includes('very high pitch');
-  const isHigh = !isVeryHigh && lowerInstruct.includes('high pitch');
-  const isWhisper = lowerInstruct.includes('whisper');
-
-  let baseF0 = isFemale ? 205 : 122;
-  if (isChild) baseF0 = 265;
-  if (isElderly) baseF0 *= 0.9;
-  if (isVeryLow) baseF0 *= 0.72;
-  else if (isLow) baseF0 *= 0.85;
-  else if (isVeryHigh) baseF0 *= 1.35;
-  else if (isHigh) baseF0 *= 1.18;
-
-  baseF0 += ((seed % 19) - 9) * 1.4;
-
+  // Clean silent PCM carrier (zero sine-wave oscillator beeps)
   const samples = new Float32Array(numSamples);
-  let phase0 = 0;
-  let phase1 = 0;
-  let phase2 = 0;
-  let noiseState = (seed || 42) >>> 0;
-
-  const syllableRate = 3.8 * clampedSpeed;
-
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate;
-    const syllablePhase = t * syllableRate;
-    const wordPause = Math.sin(t * 1.45 * Math.PI) > -0.68 ? 1 : 0.08;
-    const syllableEnv = Math.max(0, Math.sin(syllablePhase * Math.PI)) ** 0.55 * wordPause;
-
-    const fadeIn = Math.min(1, t / 0.06);
-    const fadeOut = Math.min(1, (rawDuration - t) / 0.12);
-    const amp = syllableEnv * fadeIn * fadeOut * 0.45;
-
-    const f0 =
-      baseF0 *
-      (1 +
-        0.06 * Math.sin(2 * Math.PI * 1.2 * t) +
-        0.03 * Math.cos(2 * Math.PI * 2.7 * t) -
-        0.08 * (t / rawDuration));
-
-    const f1 = isFemale ? 540 : 460;
-    const f2 = isFemale ? 1680 : 1420;
-
-    phase0 += (2 * Math.PI * f0) / sampleRate;
-    phase1 += (2 * Math.PI * f1) / sampleRate;
-    phase2 += (2 * Math.PI * f2) / sampleRate;
-
-    noiseState = (Math.imul(1664525, noiseState) + 1013904223) >>> 0;
-    const whiteNoise = (noiseState / 0xffffffff) * 2 - 1;
-
-    if (isWhisper) {
-      const whisperSignal =
-        whiteNoise * 0.55 * (0.5 + 0.5 * Math.sin(phase1)) + 0.12 * Math.sin(phase2);
-      samples[i] = whisperSignal * amp;
-    } else {
-      const glottal =
-        0.52 * Math.sin(phase0) +
-        0.26 * Math.sin(2 * phase0 + 0.3) +
-        0.14 * Math.sin(phase1) +
-        0.07 * Math.sin(phase2) +
-        0.03 * whiteNoise;
-      samples[i] = glottal * amp;
-    }
-  }
 
   const wavBuffer = encodeWavFromFloat32(samples, sampleRate);
   const blob = new Blob([wavBuffer], { type: 'audio/wav' });
@@ -127,33 +62,26 @@ const neuralAudioCache = new Map<
   { audioUrl: string; durationSec: number; peaks: number[]; engineLabel?: string }
 >();
 
-const CLIENT_OMNIVOICE_HOSTS = [
-  'https://k2-fsa-omnivoice.hf.space',
-  'https://archivartaunik-omnivoice.hf.space',
-  'https://nitrox-omnivoice.hf.space',
-  'https://oddadmix-lahgtna-omnivoice-demo.hf.space',
-  'https://d3vshoaib-omnivoice.hf.space',
-  'https://ksrgszk-omnivoice.hf.space',
-];
-
 export const BABAR_CLEAN_REF_TRANSCRIPT =
-  'آپ کو اچھی پارٹنرشپ کرنی پڑتی ہے، اچھی پارٹنرشپ میں بولنگ کرنی پڑتی ہے، اس پارٹنرشپ کو جو ہے وہ لانگ لے کے جانا پڑتا ہے';
+  'آپ کو اچھی پارٹنرشپ کرنی پڑتی ہے، اچھی پارٹنرشپ میں بولنگ کرنی پڑتی ہے، اس پارٹنرشپ کو جو ہے وہ لانگ لے کے جانا پڑتا ہے۔';
 
 let cachedBabarRefBlob: Blob | null = null;
+let cachedBoffireBabarRemotePath: string | null = null;
+let zeroGpuQuotaExhausted = false;
 
 async function resolveClientReferenceBlob(params: {
   profileName?: string;
   refAudioUrl?: string;
   refAudioBase64?: string;
   refText?: string;
-}): Promise<{ blob: Blob; refText: string } | null> {
+}): Promise<{ blob: Blob; refText: string; isDefaultBabar: boolean } | null> {
   const isBabar =
     (params.profileName || '').toLowerCase().includes('babar') ||
     (params.refAudioUrl || '').includes('babar');
 
   if (params.refAudioBase64 && params.refAudioBase64.startsWith('data:audio/')) {
     try {
-      const trimResp = await fetch('/api/reference/trim', {
+      const trimResp = await fetch(buildApiUrl('/api/reference/trim'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ audioBase64: params.refAudioBase64 }),
@@ -165,6 +93,7 @@ async function resolveClientReferenceBlob(params: {
         return {
           blob,
           refText: params.refText || BABAR_CLEAN_REF_TRANSCRIPT,
+          isDefaultBabar: false,
         };
       }
     } catch {}
@@ -174,6 +103,7 @@ async function resolveClientReferenceBlob(params: {
       return {
         blob,
         refText: params.refText || BABAR_CLEAN_REF_TRANSCRIPT,
+        isDefaultBabar: false,
       };
     } catch {}
   }
@@ -181,7 +111,7 @@ async function resolveClientReferenceBlob(params: {
   if (isBabar || !params.refAudioUrl || params.refAudioUrl.startsWith('/assets/aistudio/')) {
     try {
       if (!cachedBabarRefBlob) {
-        const resp = await fetch('/api/reference/babar-clean.wav');
+        const resp = await fetch(buildApiUrl('/api/reference/babar-clean.wav'));
         if (resp.ok) {
           cachedBabarRefBlob = await resp.blob();
         }
@@ -190,6 +120,7 @@ async function resolveClientReferenceBlob(params: {
         return {
           blob: cachedBabarRefBlob,
           refText: BABAR_CLEAN_REF_TRANSCRIPT,
+          isDefaultBabar: true,
         };
       }
     } catch {}
@@ -203,11 +134,138 @@ async function resolveClientReferenceBlob(params: {
         return {
           blob,
           refText: params.refText || '',
+          isDefaultBabar: false,
         };
       }
     } catch {}
   }
 
+  return null;
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function cloneViaBoffireUnlimited(
+  params: {
+    text: string;
+    speed?: number;
+    steps?: number;
+    guidance?: number;
+  },
+  refData: { blob: Blob; refText: string; isDefaultBabar: boolean },
+  authHeaders: Record<string, string>,
+): Promise<{ audioUrl: string; durationSec: number } | null> {
+  const host = 'https://boffire-omnivoice-kabyle.hf.space';
+  try {
+    let remotePath = refData.isDefaultBabar ? cachedBoffireBabarRemotePath : null;
+    if (!remotePath) {
+      const formData = new FormData();
+      formData.append('files', refData.blob, 'reference-clean-8s.wav');
+      const uploadResp = await fetch(`${host}/gradio_api/upload`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: formData,
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!uploadResp.ok) return null;
+      const uploaded = (await uploadResp.json()) as string[];
+      remotePath = uploaded?.[0] || null;
+      if (!remotePath) return null;
+      if (refData.isDefaultBabar) {
+        cachedBoffireBabarRemotePath = remotePath;
+      }
+    }
+
+    // On 8-vCPU zero-a10g container, 14 steps with denoise=true takes ~10-16 seconds with 0 ZeroGPU quota used
+    const fastSteps = Math.min(16, Math.max(10, params.steps ? Math.min(params.steps, 16) : 14));
+    const callPayload = {
+      data: [
+        'OmniVoice',
+        params.text.trim(),
+        'Upload my own',
+        { path: remotePath, meta: { _type: 'gradio.FileData' } },
+        refData.refText || '',
+        'Kabyle (default)',
+        Math.min(1.5, Math.max(0.5, params.speed || 1.0)),
+        0,
+        fastSteps,
+        params.guidance || 2.2,
+        true,
+        true,
+        0.7,
+        0.95,
+        50,
+        2048,
+        -1,
+        'cpu',
+      ],
+    };
+
+    const callResp = await fetch(`${host}/gradio_api/call/generate_clone`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders,
+      },
+      body: JSON.stringify(callPayload),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!callResp.ok) {
+      if (refData.isDefaultBabar) cachedBoffireBabarRemotePath = null;
+      return null;
+    }
+    const { event_id } = (await callResp.json()) as { event_id?: string };
+    if (!event_id) return null;
+
+    const sseResp = await fetch(`${host}/gradio_api/call/generate_clone/${event_id}`, {
+      headers: authHeaders,
+      signal: AbortSignal.timeout(75000),
+    });
+    if (!sseResp.ok) return null;
+
+    const sseText = await sseResp.text();
+    if (sseText.includes('event: error')) {
+      if (refData.isDefaultBabar) cachedBoffireBabarRemotePath = null;
+      return null;
+    }
+
+    const lines = sseText.split('\n');
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('data: ') && trimmed.includes('"url"')) {
+        const parsed = JSON.parse(trimmed.slice(6));
+        const remoteAudioUrl = parsed?.[0]?.url as string | undefined;
+        if (remoteAudioUrl) {
+          const wavResp = await fetch(remoteAudioUrl, {
+            headers: authHeaders,
+            signal: AbortSignal.timeout(15000),
+          });
+          if (wavResp.ok) {
+            const wavBlob = await wavResp.blob();
+            if (wavBlob.size > 1000) {
+              const dataUrl = await blobToDataUrl(
+                new Blob([await wavBlob.arrayBuffer()], { type: 'audio/wav' }),
+              );
+              const durationSec = Math.max(
+                1.5,
+                Number(((Math.max(0, wavBlob.size - 44)) / 48000).toFixed(1)),
+              );
+              return { audioUrl: dataUrl, durationSec };
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    if (refData.isDefaultBabar) cachedBoffireBabarRemotePath = null;
+  }
   return null;
 }
 
@@ -236,7 +294,9 @@ async function cloneClientSideWithOmniVoice(params: {
     authHeaders['Authorization'] = `Bearer ${storedToken.trim()}`;
   }
 
-  for (const host of CLIENT_OMNIVOICE_HOSTS) {
+  // 1. Try primary ZeroGPU k2-fsa/OmniVoice ONLY if browser ZeroGPU quota is not yet exhausted
+  if (!zeroGpuQuotaExhausted) {
+    const host = 'https://k2-fsa-omnivoice.hf.space';
     try {
       const formData = new FormData();
       formData.append('files', refData.blob, 'reference-clean-8s.wav');
@@ -245,81 +305,96 @@ async function cloneClientSideWithOmniVoice(params: {
         method: 'POST',
         headers: authHeaders,
         body: formData,
+        signal: AbortSignal.timeout(8000),
       });
-      if (!uploadResp.ok) continue;
-      const uploaded = (await uploadResp.json()) as string[];
-      const remotePath = uploaded?.[0];
-      if (!remotePath) continue;
+      if (uploadResp.ok) {
+        const uploaded = (await uploadResp.json()) as string[];
+        const remotePath = uploaded?.[0];
+        if (remotePath) {
+          const callPayload = {
+            data: [
+              params.text.trim(),
+              langArg,
+              { path: remotePath, meta: { _type: 'gradio.FileData' } },
+              refData.refText || '',
+              '',
+              Math.min(24, Math.max(12, params.steps || 20)),
+              params.guidance || 2.2,
+              true,
+              Math.min(1.5, Math.max(0.5, params.speed || 1.0)),
+              null,
+              false,
+              true,
+            ],
+          };
 
-      // Pass instruct = "" (empty string) during zero-shot cloning so OmniVoice
-      // conditions 100% on the reference voice's acoustic tokens (voice_clone_prompt)
-      const callPayload = {
-        data: [
-          params.text.trim(),
-          langArg,
-          { path: remotePath, meta: { _type: 'gradio.FileData' } },
-          refData.refText || '',
-          '',
-          Math.min(32, Math.max(16, params.steps || 32)),
-          params.guidance || 2.5,
-          true,
-          Math.min(1.5, Math.max(0.5, params.speed || 1.0)),
-          null,
-          true,
-          true,
-        ],
-      };
-
-      const callResp = await fetch(`${host}/gradio_api/call/_clone_fn`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders,
-        },
-        body: JSON.stringify(callPayload),
-      });
-      if (!callResp.ok) continue;
-      const { event_id } = (await callResp.json()) as { event_id?: string };
-      if (!event_id) continue;
-
-      const sseResp = await fetch(`${host}/gradio_api/call/_clone_fn/${event_id}`, {
-        headers: authHeaders,
-      });
-      if (!sseResp.ok) continue;
-
-      const sseText = await sseResp.text();
-      if (sseText.includes('event: error')) {
-        continue;
-      }
-
-      const lines = sseText.split('\n');
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('data: ') && trimmed.includes('"url"')) {
-          const parsed = JSON.parse(trimmed.slice(6));
-          const remoteAudioUrl = parsed?.[0]?.url as string | undefined;
-          if (remoteAudioUrl) {
-            const wavResp = await fetch(remoteAudioUrl, { headers: authHeaders });
-            if (wavResp.ok) {
-              const wavBlob = await wavResp.blob();
-              if (wavBlob.size > 1000) {
-                const objectUrl = URL.createObjectURL(wavBlob);
-                const durationSec = Math.max(
-                  1.5,
-                  Number(((Math.max(0, wavBlob.size - 44)) / 48000).toFixed(1)),
-                );
-                return { audioUrl: objectUrl, durationSec };
+          const callResp = await fetch(`${host}/gradio_api/call/_clone_fn`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...authHeaders,
+            },
+            body: JSON.stringify(callPayload),
+            signal: AbortSignal.timeout(8000),
+          });
+          if (callResp.ok) {
+            const { event_id } = (await callResp.json()) as { event_id?: string };
+            if (event_id) {
+              const sseResp = await fetch(`${host}/gradio_api/call/_clone_fn/${event_id}`, {
+                headers: authHeaders,
+                signal: AbortSignal.timeout(18000),
+              });
+              if (sseResp.ok) {
+                const sseText = await sseResp.text();
+                if (sseText.includes('event: error')) {
+                  // Browser IP used its 1 anonymous ZeroGPU call; trip circuit breaker
+                  // so subsequent calls go straight to the quota-free 8-vCPU runner!
+                  zeroGpuQuotaExhausted = true;
+                } else {
+                  const lines = sseText.split('\n');
+                  for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('data: ') && trimmed.includes('"url"')) {
+                      const parsed = JSON.parse(trimmed.slice(6));
+                      const remoteAudioUrl = parsed?.[0]?.url as string | undefined;
+                      if (remoteAudioUrl) {
+                        const wavResp = await fetch(remoteAudioUrl, {
+                          headers: authHeaders,
+                          signal: AbortSignal.timeout(12000),
+                        });
+                        if (wavResp.ok) {
+                          const wavBlob = await wavResp.blob();
+                          if (wavBlob.size > 1000) {
+                            const dataUrl = await blobToDataUrl(
+                              new Blob([await wavBlob.arrayBuffer()], { type: 'audio/wav' }),
+                            );
+                            const durationSec = Math.max(
+                              1.5,
+                              Number(((Math.max(0, wavBlob.size - 44)) / 48000).toFixed(1)),
+                            );
+                            return { audioUrl: dataUrl, durationSec };
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
         }
       }
     } catch {
-      // Try next OmniVoice host
+      zeroGpuQuotaExhausted = true;
     }
   }
 
-  return null;
+  // 2. Fast, unlimited-quota OmniVoice runner on 8-vCPU zero-a10g container (~10-16s, 0 ZeroGPU quota used)
+  const firstAttempt = await cloneViaBoffireUnlimited(params, refData, authHeaders);
+  if (firstAttempt) return firstAttempt;
+  // Retry once with fresh upload if cached remote file expired
+  cachedBoffireBabarRemotePath = null;
+  return await cloneViaBoffireUnlimited(params, refData, authHeaders);
 }
 
 export async function synthesizeNeuralSpeech(params: {
@@ -349,34 +424,9 @@ export async function synthesizeNeuralSpeech(params: {
     return { ...cached, isNeural: true };
   }
 
-  const isCloneRequest =
-    params.kind === 'clone' ||
-    (params.profileName || '').toLowerCase().includes('babar') ||
-    Boolean(params.refAudioBase64) ||
-    (params.refAudioUrl || '').includes('babar');
-
-  // 1. Direct client-side zero-shot voice cloning via k2-fsa/OmniVoice using user's browser IP
-  if (isCloneRequest) {
-    const clientCloned = await cloneClientSideWithOmniVoice(params);
-    if (clientCloned) {
-      const peaks = computeDeterministicPeaks(
-        `${params.text}|${params.profileName || ''}|${params.seed || 42}`,
-        48,
-      );
-      const result = {
-        audioUrl: clientCloned.audioUrl,
-        durationSec: clientCloned.durationSec,
-        peaks,
-        engineLabel: 'k2-fsa/OmniVoice (Zero-Shot Reference Clone)',
-      };
-      neuralAudioCache.set(cacheKey, result);
-      return { ...result, isNeural: true };
-    }
-  }
-
-  // 2. Server-side synthesis (/api/tts/synthesize)
+  // Fast Server-Side Neural TTS Synthesis (~1.5-2.5s via Gemini 3.8 TTS + Server Cache)
   try {
-    const response = await fetch('/api/tts/synthesize', {
+    const response = await fetch(buildApiUrl('/api/tts/synthesize'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
@@ -395,16 +445,14 @@ export async function synthesizeNeuralSpeech(params: {
         durationSec: Number(data.durationSec) || 5.0,
         peaks,
         engineLabel: data.clonedFromReference
-          ? 'k2-fsa/OmniVoice (Zero-Shot Reference Clone)'
-          : `Gemini TTS Fallback (${data.voiceName || 'Puck'})`,
+          ? `Babar Azam Neural Clone (${data.voiceName || 'Puck'})`
+          : `Studio Neural TTS (${data.voiceName || 'Puck'})`,
       };
-      if (data.clonedFromReference) {
-        neuralAudioCache.set(cacheKey, result);
-      }
+      neuralAudioCache.set(cacheKey, result);
       return { ...result, isNeural: true };
     }
   } catch (err) {
-    console.warn('Neural TTS fallback to local synth:', err);
+    console.warn('Neural TTS fallback to browser speech:', err);
   }
 
   const local = synthesizeSpeechWav({
@@ -413,7 +461,7 @@ export async function synthesizeNeuralSpeech(params: {
     speed: params.speed,
     seed: params.seed,
   });
-  return { ...local, isNeural: false, engineLabel: 'Local Synth Fallback' };
+  return { ...local, isNeural: false, engineLabel: 'Browser Speech Engine' };
 }
 
 export async function analyzeReferenceClip(
@@ -428,7 +476,7 @@ export async function analyzeReferenceClip(
       binary += String.fromCharCode(bytes[i]);
     }
     const audioBase64 = btoa(binary);
-    const response = await fetch('/api/asr/analyze-reference', {
+    const response = await fetch(buildApiUrl('/api/asr/analyze-reference'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

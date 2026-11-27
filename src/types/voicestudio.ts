@@ -1,4 +1,5 @@
 export type WorkspaceRoute =
+  | '/pdf-tools'
   | '/clone'
   | '/design'
   | '/personas'
@@ -37,6 +38,9 @@ export interface VoiceProfile {
   image_url?: string | null;
   starred?: boolean;
   locked?: boolean;
+  visibility?: 'private' | 'public' | 'system';
+  ownerHash?: string;
+  ownerBadge?: string;
   created_at: string;
 }
 
@@ -92,6 +96,10 @@ export interface GenerationTake {
   durationSec: number;
   audioUrl: string;
   starred: boolean;
+  locked?: boolean;
+  visibility?: 'private' | 'public' | 'system';
+  ownerHash?: string;
+  ownerBadge?: string;
   createdAt: string;
   peaks: number[];
 }

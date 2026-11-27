@@ -1,0 +1,63 @@
+{
+  "id": "/",
+  "name": "TheSwiftTools — 65+ Free AI Voice, Video, GIF, Image & PDF Tools",
+  "short_name": "SwiftTools",
+  "description": "65+ fast, privacy-first browser utilities: 24kHz AI Voice Cloning, Babar Azam Voice Generator, AI Video Dubbing, Lossless Video Trimmer, Animated GIF Studio, Split-Screen Image Compressor, and Private PDF Tools.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#dc2626",
+  "orientation": "any",
+  "categories": ["productivity", "utilities", "photo", "video"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Babar Azam AI Voice",
+      "short_name": "Babar Voice",
+      "description": "Generate 24kHz Urdu, Hindi & English speech",
+      "url": "/tools/babar-azam-voice-generator",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Custom Voice Cloning",
+      "short_name": "Voice Clone",
+      "description": "Clone any voice from WAV, MP3 or iPhone M4A",
+      "url": "/tools/voice-cloning",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Video to GIF Studio",
+      "short_name": "Video to GIF",
+      "description": "Convert MP4, WebM & MOV into looping GIFs",
+      "url": "/tools/video-to-gif",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Compress Image",
+      "short_name": "Compress Image",
+      "description": "Split-screen 20KB, 50KB & 100KB image compressor",
+      "url": "/tools/compress-image",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
