@@ -26,6 +26,7 @@ import {
   synthesizeNeuralSpeech,
 } from '@/utils/audioSynth';
 import type { DubSegment } from '@/types/voicestudio';
+import { buildApiUrl, resolveMediaUrl } from '@/lib/api-base';
 
 export function DubWorkspace() {
   const {
@@ -187,7 +188,7 @@ export function DubWorkspace() {
         };
       });
 
-      const resp = await fetch('/api/dubbing/render', {
+      const resp = await fetch(buildApiUrl('/api/dubbing/render'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -288,7 +289,9 @@ export function DubWorkspace() {
 
     try {
       const resp = await fetch(
-        `/api/dubbing/upload-source?fileName=${encodeURIComponent(f.name)}&targetLanguage=${encodeURIComponent(targetLang)}`,
+        buildApiUrl(
+          `/api/dubbing/upload-source?fileName=${encodeURIComponent(f.name)}&targetLanguage=${encodeURIComponent(targetLang)}`,
+        ),
         {
           method: 'POST',
           headers: {
@@ -372,7 +375,7 @@ export function DubWorkspace() {
     }
     setIsTranslating(true);
     try {
-      const resp = await fetch('/api/dubbing/translate', {
+      const resp = await fetch(buildApiUrl('/api/dubbing/translate'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -964,7 +967,7 @@ export function DubWorkspace() {
 
               <div className="grid grid-cols-2 gap-2">
                 <a
-                  href={currentDubVideoUrl}
+                  href={resolveMediaUrl(currentDubVideoUrl)}
                   download={`dubbed_${project.activeTargetLanguage}.mp4`}
                   className="flex items-center justify-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 py-1.5 text-xs text-slate-200 hover:border-slate-700"
                 >
@@ -983,7 +986,7 @@ export function DubWorkspace() {
 
               {lastRenderedAudioUrl && (
                 <a
-                  href={lastRenderedAudioUrl}
+                  href={resolveMediaUrl(lastRenderedAudioUrl)}
                   download={`dubbed_audio_${project.activeTargetLanguage}.wav`}
                   className="flex items-center justify-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
                 >
@@ -1046,7 +1049,7 @@ export function DubWorkspace() {
                 <video
                   ref={sourceVideoRef}
                   key={effectiveSourceVideoUrl}
-                  src={effectiveSourceVideoUrl}
+                  src={resolveMediaUrl(effectiveSourceVideoUrl)}
                   controls
                   playsInline
                   preload="metadata"
@@ -1096,7 +1099,7 @@ export function DubWorkspace() {
                   <video
                     ref={dubbedVideoRef}
                     key={currentDubVideoUrl}
-                    src={currentDubVideoUrl}
+                    src={resolveMediaUrl(currentDubVideoUrl)}
                     controls
                     playsInline
                     preload="metadata"
@@ -1125,7 +1128,7 @@ export function DubWorkspace() {
                   <div className="relative aspect-video w-full bg-black flex flex-col items-center justify-center p-4 text-center">
                     <video
                       key={`preview-bg-${effectiveSourceVideoUrl}`}
-                      src={effectiveSourceVideoUrl}
+                      src={resolveMediaUrl(effectiveSourceVideoUrl)}
                       muted
                       playsInline
                       preload="metadata"

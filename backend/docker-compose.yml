@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   api:
     build: .
@@ -7,12 +5,15 @@ services:
     restart: always
     ports:
       - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - PORT=8000
       - ENVIRONMENT=production
-      # - GEMINI_API_KEY=your_key_here
     volumes:
-      - ./data:/app/data
+      - ../public:/app/public:ro
+      - ./data/generated-voices:/app/generated-voices
 
   # Optional Caddy reverse proxy with automatic SSL (Let's Encrypt)
   # caddy:
@@ -27,7 +28,3 @@ services:
   #     - caddy_config:/config
   #   depends_on:
   #     - api
-
-# volumes:
-#   caddy_data:
-#   caddy_config:

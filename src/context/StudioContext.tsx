@@ -40,6 +40,7 @@ import {
   isSystemVoiceTake,
   saveVaultKey,
 } from '@/utils/voiceVault';
+import { buildApiUrl, resolveMediaUrl } from '@/lib/api-base';
 
 export interface ActivePlayback {
   id?: string;
@@ -1026,7 +1027,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
 
-    fetch(`/api/voices/persisted?ownerHash=${encodeURIComponent(ownerHash)}`, {
+    fetch(buildApiUrl(`/api/voices/persisted?ownerHash=${encodeURIComponent(ownerHash)}`), {
       credentials: 'include',
       headers: { 'X-Voice-Owner-Hash': ownerHash },
     })
@@ -1090,7 +1091,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           !isSystemVoiceTake(t) &&
           isOwnedByVault(t, ownerHash),
       );
-      fetch('/api/voices/persisted', {
+      fetch(buildApiUrl('/api/voices/persisted'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1254,7 +1255,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     removeVoiceProfileFromFirestore(target, vaultKey);
-    fetch('/api/voices/delete', {
+    fetch(buildApiUrl('/api/voices/delete'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1431,7 +1432,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
 
     removeVoiceTakeFromFirestore(target, vaultKey);
-    fetch('/api/voices/delete', {
+    fetch(buildApiUrl('/api/voices/delete'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1447,6 +1448,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const isRealAudioSource = (url: string) =>
     url.startsWith('data:audio/') ||
     url.startsWith('blob:') ||
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
     url.startsWith('/api/reference/') ||
     url.startsWith('/generated-voices/') ||
     url.startsWith('/assets/aistudio/');
@@ -1489,7 +1492,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     if (!el) return;
 
     el.pause();
-    el.src = normalizedUrl;
+    el.src = resolveMediaUrl(normalizedUrl);
     el.playbackRate = playbackRate;
     el.volume = 1.0;
 

@@ -43,6 +43,7 @@ import {
   generateSampleAnimationFrames,
   ExtractedFrame,
 } from "@/utils/gifEngine";
+import { buildApiUrl } from "@/lib/api-base";
 import { SuiteHeaderBlock, SuiteNavItem } from "@/components/ui/suite-scroll-nav";
 
 export type GifToolMode =
@@ -997,7 +998,7 @@ export function GifStudioTool({ initialMode }: { initialMode: GifToolMode }) {
         setSourceFileSize(sourceBlob.size);
       }
 
-      const resp = await fetch("/api/gif/convert?mode=gif-to-mp4", {
+      const resp = await fetch(buildApiUrl("/api/gif/convert?mode=gif-to-mp4"), {
         method: "POST",
         headers: { "Content-Type": "application/octet-stream" },
         body: sourceBlob,

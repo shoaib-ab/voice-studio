@@ -25,6 +25,7 @@ import { useStudio } from '@/context/StudioContext';
 import { SearchableSelect, VoiceSelector } from '@/components/SearchableSelect';
 import { SUPPORTED_LANGUAGES, describeVoiceToAttributes } from '@/data/taxonomy';
 import { formatDuration } from '@/utils/audioSynth';
+import { buildApiUrl, resolveMediaUrl } from '@/lib/api-base';
 
 /* ── 1. Batch Dubbing Workspace (/batch) ───────────────────────────────── */
 export function BatchWorkspace() {
@@ -307,7 +308,7 @@ export function ToolsWorkspace() {
         fileName,
       });
 
-      const resp = await fetch(`/api/audio/convert?${qs.toString()}`, {
+      const resp = await fetch(buildApiUrl(`/api/audio/convert?${qs.toString()}`), {
         method: 'POST',
         headers: { 'Content-Type': audioFile?.type || 'application/octet-stream' },
         body: bodyBuf,
@@ -608,7 +609,7 @@ export function ToolsWorkspace() {
               </div>
 
               <a
-                href={convertedResult.outputUrl}
+                href={resolveMediaUrl(convertedResult.outputUrl)}
                 download={convertedResult.fileName}
                 className="flex items-center gap-1.5 rounded-lg bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-300"
               >

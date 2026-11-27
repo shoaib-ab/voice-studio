@@ -42,6 +42,7 @@ import {
   synthesizeNeuralSpeech,
 } from "@/utils/audioSynth";
 import { isSystemVoiceTake } from "@/utils/voiceVault";
+import { resolveMediaUrl } from "@/lib/api-base";
 
 interface SamplePreset {
   id: string;
@@ -688,7 +689,7 @@ export function BabarVoiceGeneratorShowcase() {
 
   const handleDownloadAudio = (url: string, filename: string) => {
     const a = document.createElement("a");
-    a.href = url;
+    a.href = resolveMediaUrl(url);
     a.download = filename;
     document.body.appendChild(a);
     a.click();

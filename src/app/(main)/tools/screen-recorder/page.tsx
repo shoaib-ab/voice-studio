@@ -13,6 +13,7 @@ import {
   Sparkles,
   RefreshCw,
 } from "lucide-react";
+import { buildApiUrl, resolveMediaUrl } from "@/lib/api-base";
 
 export const metadata: Metadata = {
   title: "Free Online Screen Recorder — Record Screen & Mic (No Watermark, MP4/GIF) | TheSwiftTools",
@@ -110,7 +111,7 @@ export default function ScreenRecorderPage() {
           r.readAsDataURL(recordedBlob);
         });
       }
-      const res = await fetch("/api/video/process", {
+      const res = await fetch(buildApiUrl("/api/video/process"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -125,7 +126,7 @@ export default function ScreenRecorderPage() {
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "MP4 conversion failed");
-      setMp4Url(data.outputUrl);
+      setMp4Url(resolveMediaUrl(data.outputUrl));
     } catch (err: any) {
       setErrorMsg(err?.message || "Failed to convert recording to MP4");
     } finally {

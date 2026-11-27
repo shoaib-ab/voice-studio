@@ -27,6 +27,7 @@ import {
   WandSparklesIcon,
 } from 'lucide-react';
 import { useStudio } from '@/context/StudioContext';
+import { buildApiUrl } from '@/lib/api-base';
 
 export type PdfToolId =
   | 'compress-pdf'
@@ -145,7 +146,7 @@ function formatBytes(bytes: number): string {
 
 async function warmAuthSession(): Promise<void> {
   try {
-    await fetch(`/api/pdf/ping?t=${Date.now()}`, {
+    await fetch(buildApiUrl(`/api/pdf/ping?t=${Date.now()}`), {
       method: 'GET',
       cache: 'no-store',
       credentials: 'include',
@@ -221,7 +222,7 @@ async function postPdfJson<T = any>(
 
 async function fetchSamplePdfFile(fileName = 'theswifttools-sample.pdf'): Promise<File> {
   await warmAuthSession();
-  const res = await fetch('/api/pdf/sample?type=report', { credentials: 'include' });
+  const res = await fetch(buildApiUrl('/api/pdf/sample?type=report'), { credentials: 'include' });
   if (!res.ok) throw new Error('Failed to generate sample PDF');
   const blob = await res.blob();
   return new File([blob], fileName, { type: 'application/pdf' });
@@ -229,7 +230,7 @@ async function fetchSamplePdfFile(fileName = 'theswifttools-sample.pdf'): Promis
 
 async function inspectUploadedPdf(file: File): Promise<PdfInspectResponse> {
   return postPdfJson<PdfInspectResponse>(
-    '/api/pdf/inspect',
+    buildApiUrl('/api/pdf/inspect'),
     () => {
       const fd = new FormData();
       fd.append('file', file);
@@ -298,7 +299,7 @@ function PdfRenderedPreview({
 
     const fetchWithRetry = async (): Promise<any> => {
       return postPdfJson(
-        '/api/pdf/preview-pages',
+        buildApiUrl('/api/pdf/preview-pages'),
         () => {
           const fd = new FormData();
           fd.append('file', new File([pdfBlob], 'preview.pdf', { type: 'application/pdf' }));
@@ -560,7 +561,7 @@ export function PdfToolsWorkspace() {
   useEffect(() => {
     if (activeTool === 'fastapi-code' && !fastApiCode) {
       warmAuthSession().then(() =>
-        fetch('/api/pdf/fastapi-source', { credentials: 'include' })
+        fetch(buildApiUrl('/api/pdf/fastapi-source'), { credentials: 'include' })
           .then((r) => r.json())
           .then((data) => setFastApiCode(data))
           .catch(() => {}),
@@ -587,7 +588,7 @@ export function PdfToolsWorkspace() {
     setCmpError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/compress?bundle=1',
+        buildApiUrl('/api/pdf/compress?bundle=1'),
         () => {
           const fd = new FormData();
           fd.append('file', cmpFile);
@@ -627,7 +628,7 @@ export function PdfToolsWorkspace() {
     setP2jError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/pdf-to-jpg',
+        buildApiUrl('/api/pdf/pdf-to-jpg'),
         () => {
           const fd = new FormData();
           fd.append('file', targetFile);
@@ -653,7 +654,7 @@ export function PdfToolsWorkspace() {
     setW2pError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/word-to-pdf?bundle=1',
+        buildApiUrl('/api/pdf/word-to-pdf?bundle=1'),
         () => {
           const fd = new FormData();
           fd.append('bundle', '1');
@@ -721,7 +722,7 @@ export function PdfToolsWorkspace() {
         fd.append('file', splitFile);
         fd.append('ranges', splitRangeInput || '1');
         fd.append('outputMode', 'zip');
-        const res = await fetch('/api/pdf/split', {
+        const res = await fetch(buildApiUrl('/api/pdf/split'), {
           method: 'POST',
           body: fd,
           credentials: 'include',
@@ -745,7 +746,7 @@ export function PdfToolsWorkspace() {
         notify(`Extracted ${extractedCount} page(s) as ZIP archive`);
       } else {
         const data = await postPdfJson(
-          '/api/pdf/split?bundle=1',
+          buildApiUrl('/api/pdf/split?bundle=1'),
           () => {
             const fd = new FormData();
             fd.append('file', splitFile);
@@ -821,7 +822,7 @@ export function PdfToolsWorkspace() {
     setMergeError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/merge?bundle=1',
+        buildApiUrl('/api/pdf/merge?bundle=1'),
         () => {
           const fd = new FormData();
           mergeItems.forEach((item) => fd.append('files', item.file));
@@ -884,7 +885,7 @@ export function PdfToolsWorkspace() {
     setRotError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/rotate?bundle=1',
+        buildApiUrl('/api/pdf/rotate?bundle=1'),
         () => {
           const fd = new FormData();
           fd.append('file', rotFile);
@@ -961,7 +962,7 @@ export function PdfToolsWorkspace() {
     setImgError(null);
     try {
       const data = await postPdfJson(
-        '/api/pdf/images-to-pdf?bundle=1',
+        buildApiUrl('/api/pdf/images-to-pdf?bundle=1'),
         () => {
           const fd = new FormData();
           imgItems.forEach((item) => fd.append('files', item.file));

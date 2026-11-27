@@ -16,6 +16,7 @@ import { useStudio } from '@/context/StudioContext';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { SUPPORTED_LANGUAGES, cleanDictatedText } from '@/data/taxonomy';
 import { formatDuration, formatTimecode } from '@/utils/audioSynth';
+import { buildApiUrl, resolveMediaUrl } from '@/lib/api-base';
 
 export function TranscriptionsWorkspace() {
   const {
@@ -94,7 +95,7 @@ export function TranscriptionsWorkspace() {
                   reader.onloadend = () => resolve(String(reader.result || ''));
                   reader.readAsDataURL(blob);
                 });
-                const resp = await fetch('/api/voice/transcribe', {
+                const resp = await fetch(buildApiUrl('/api/voice/transcribe'), {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
@@ -151,7 +152,9 @@ export function TranscriptionsWorkspace() {
     try {
       const arrayBuf = await file.arrayBuffer();
       const resp = await fetch(
-        `/api/dubbing/upload-source?targetLanguage=${encodeURIComponent(language)}&fileName=${encodeURIComponent(file.name)}`,
+        buildApiUrl(
+          `/api/dubbing/upload-source?targetLanguage=${encodeURIComponent(language)}&fileName=${encodeURIComponent(file.name)}`,
+        ),
         {
           method: 'POST',
           headers: { 'Content-Type': file.type || 'application/octet-stream' },
@@ -177,7 +180,7 @@ export function TranscriptionsWorkspace() {
         rawText: fullRawText,
         cleanedText: cleaned,
         durationSec: Number(data.durationSec) || 8.4,
-        audioUrl: data.sourceVideoUrl || localUrl,
+        audioUrl: data.sourceVideoUrl ? resolveMediaUrl(data.sourceVideoUrl) : localUrl,
         segments:
           segs.length > 0
             ? segs.map((s: any, idx: number) => ({

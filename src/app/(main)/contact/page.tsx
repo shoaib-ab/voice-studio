@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { buildApiUrl } from "@/lib/api-base";
 
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "mailinator.com",
@@ -88,7 +89,7 @@ export default function ContactPage() {
     try {
       setCaptchaState("unverified");
       setChallengeToken("");
-      const res = await fetch("/api/contact/challenge", { cache: "no-store" });
+      const res = await fetch(buildApiUrl("/api/contact/challenge"), { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to initialize security check");
       const data = await res.json();
       setChallengeId(String(data.challengeId || ""));
@@ -186,7 +187,7 @@ export default function ContactPage() {
       let activeId = challengeId;
       let activeNonce = challengeNonce;
       if (!activeId || !activeNonce) {
-        const res = await fetch("/api/contact/challenge", { cache: "no-store" });
+        const res = await fetch(buildApiUrl("/api/contact/challenge"), { cache: "no-store" });
         if (!res.ok) throw new Error("Challenge request failed");
         const data = await res.json();
         activeId = String(data.challengeId || "");
@@ -224,7 +225,7 @@ export default function ContactPage() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetch(buildApiUrl("/api/contact"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

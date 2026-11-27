@@ -25,3 +25,24 @@ export function buildApiUrl(path: string): string {
   const base = getApiBaseUrl();
   return `${base}${cleanPath}`;
 }
+
+/**
+ * Resolves a backend-served relative media or API path (e.g. "/generated-voices/..." or "/api/reference/...")
+ * against the configured external API base URL while leaving blob:, data:, http(s):, and static public paths untouched.
+ */
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return "";
+  if (
+    url.startsWith("data:") ||
+    url.startsWith("blob:") ||
+    url.startsWith("http://") ||
+    url.startsWith("https://")
+  ) {
+    return url;
+  }
+  if (url.startsWith("/api/") || url.startsWith("/generated-voices/")) {
+    return buildApiUrl(url);
+  }
+  return url;
+}
+

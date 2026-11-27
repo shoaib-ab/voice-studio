@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useStudio } from "@/context/StudioContext";
 import { SuiteHeaderBlock, SuiteNavItem } from "@/components/ui/suite-scroll-nav";
+import { buildApiUrl, resolveMediaUrl } from "@/lib/api-base";
 
 export type VideoToolMode =
   | "trim-video"
@@ -877,7 +878,7 @@ export function VideoStudioTool({ initialMode }: { initialMode: VideoToolMode })
         reverseAudioMode,
       };
 
-      const res = await fetch("/api/video/process", {
+      const res = await fetch(buildApiUrl("/api/video/process"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -897,7 +898,7 @@ export function VideoStudioTool({ initialMode }: { initialMode: VideoToolMode })
   // Chain output video back into the source monitor to apply another tool
   const handleUseResultAsSource = () => {
     if (!result || result.outputType !== "video") return;
-    setVideoPreviewUrl(result.outputUrl);
+    setVideoPreviewUrl(resolveMediaUrl(result.outputUrl));
     setSourceVideoServerUrl(result.outputUrl);
     setVideoBase64("");
     setVideoFileName(result.fileName);
@@ -2260,10 +2261,10 @@ export function VideoStudioTool({ initialMode }: { initialMode: VideoToolMode })
               </div>
 
               {result.outputType === "audio" ? (
-                <audio src={result.outputUrl} controls className="w-full h-10" />
+                <audio src={resolveMediaUrl(result.outputUrl)} controls className="w-full h-10" />
               ) : (
                 <video
-                  src={result.outputUrl}
+                  src={resolveMediaUrl(result.outputUrl)}
                   controls
                   playsInline
                   className="w-full rounded-xl max-h-56 bg-black"
@@ -2272,7 +2273,7 @@ export function VideoStudioTool({ initialMode }: { initialMode: VideoToolMode })
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <a
-                  href={result.outputUrl}
+                  href={resolveMediaUrl(result.outputUrl)}
                   download={result.fileName}
                   className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                 >

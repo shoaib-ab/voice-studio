@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { UploadCloud, Download, RotateCcw, AlertCircle, CheckCircle } from "lucide-react";
+import { buildApiUrl } from "@/lib/api-base";
 
 export function HeicToJpgTool() {
   const [file, setFile] = React.useState<File | null>(null);
@@ -55,7 +56,7 @@ export function HeicToJpgTool() {
 
       // 2. Automatic Server-Side HEIC/HEIF Decoder Fallback (Sharp / FFmpeg) for Chrome/Firefox on Windows & Linux
       const arrayBuf = await f.arrayBuffer();
-      const resp = await fetch("/api/image/convert", {
+      const resp = await fetch(buildApiUrl("/api/image/convert"), {
         method: "POST",
         headers: { "Content-Type": f.type || "application/octet-stream" },
         body: arrayBuf,
