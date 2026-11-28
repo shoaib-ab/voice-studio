@@ -9,11 +9,17 @@
 export function getApiBaseUrl(): string {
   if (typeof window === "undefined") return "";
 
-  const envUrl =
-    (import.meta as any)?.env?.VITE_API_URL ||
-    (typeof process !== "undefined" ? (process as any)?.env?.NEXT_PUBLIC_API_URL : "");
+  const viteApiUrl =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? import.meta.env.VITE_API_URL || ""
+      : "";
+  const nextApiUrl =
+    typeof process !== "undefined" && process.env
+      ? process.env.NEXT_PUBLIC_API_URL || ""
+      : "";
 
-  return envUrl ? String(envUrl).replace(/\/+$/, "") : "";
+  const envUrl = viteApiUrl || nextApiUrl;
+  return envUrl ? String(envUrl).trim().replace(/\/+$/, "") : "";
 }
 
 /**

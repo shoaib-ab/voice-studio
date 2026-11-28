@@ -138,6 +138,21 @@ def ensure_valid_wav_bytes(buf: bytes, sample_rate: int = 24000) -> bytes:
     return header + buf[:data_size]
 
 
+def has_audible_pcm(buf: bytes, min_peak: int = 120) -> bool:
+    if not buf or len(buf) <= 46:
+        return False
+    pcm = buf[44:] if (buf[:4] == b"RIFF" and buf[8:12] == b"WAVE") else buf
+    usable = len(pcm) - (len(pcm) % 2)
+    if usable < 2:
+        return False
+    step = max(2, (usable // 4000) * 2)
+    for offset in range(0, usable - 1, step):
+        val = abs(struct.unpack_from("<h", pcm, offset)[0])
+        if val >= min_peak:
+            return True
+    return False
+
+
 def probe_duration_sec(file_path: str, fallback: float = 4.0) -> float:
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:

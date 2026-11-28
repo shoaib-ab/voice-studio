@@ -42,6 +42,7 @@ import {
   stopBrowserSpeech,
   synthesizeSpeechWav,
 } from '@/utils/audioSynth';
+import { resolveMediaUrl } from '@/lib/api-base';
 
 interface NavDestination {
   to: WorkspaceRoute;
@@ -796,7 +797,7 @@ export function NowPlayingDock() {
           {playbackRate}x
         </button>
         <a
-          href={nowPlaying.audioUrl}
+          href={resolveMediaUrl(nowPlaying.audioUrl)}
           download={`${nowPlaying.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.wav`}
           className="flex size-7 items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-white"
           title="Download WAV"

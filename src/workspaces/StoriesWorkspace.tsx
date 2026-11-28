@@ -16,7 +16,7 @@ import {
 import { useStudio } from '@/context/StudioContext';
 import { SearchableSelect, VoiceSelector } from '@/components/SearchableSelect';
 import { SUPPORTED_LANGUAGES } from '@/data/taxonomy';
-import { synthesizeSpeechWav } from '@/utils/audioSynth';
+import { computeDeterministicPeaks } from '@/utils/audioSynth';
 import type { StoryLine } from '@/types/voicestudio';
 
 export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'audiobook' }) {
@@ -139,28 +139,19 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
     const char = project.characters.find((c) => c.id === line.characterId);
     const voice =
       profiles.find((p) => p.id === (char?.voiceId || project.defaultVoiceId)) || profiles[0];
-    if (line.audioUrl) {
-      playAudio({
-        title: `${char?.name || 'Narrator'} — Line Audition`,
-        subtitle: `${voice.name} · ${line.speedOverride || project.globalSpeed}x`,
-        audioUrl: line.audioUrl,
-        durationSec: 6.2,
-        peaks: [0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.45],
-      });
-    } else {
-      const synth = synthesizeSpeechWav({
-        text: line.text,
-        instruct: voice?.instruct,
-        speed: line.speedOverride || project.globalSpeed,
-      });
-      playAudio({
-        title: `${char?.name || 'Narrator'} — Line Audition`,
-        subtitle: `${voice?.name || 'Default'} · ${line.speedOverride || project.globalSpeed}x`,
-        audioUrl: synth.audioUrl,
-        durationSec: synth.durationSec,
-        peaks: synth.peaks,
-      });
-    }
+    playAudio({
+      id: `story-line-${line.id}`,
+      title: `${char?.name || 'Narrator'} — Line Audition`,
+      subtitle: `${voice?.name || 'Default'} · ${line.speedOverride || project.globalSpeed}x`,
+      audioUrl: line.audioUrl || `/samples/story-line-${line.id}.wav`,
+      durationSec: 6.2,
+      peaks: computeDeterministicPeaks(line.text, 48),
+      text: line.text,
+      instruct: voice?.instruct,
+      language: project.language,
+      speed: line.speedOverride || project.globalSpeed,
+      profileName: voice?.name,
+    });
   };
 
   const handleRenderProject = () => {
@@ -835,19 +826,19 @@ export function StoriesWorkspace({ mode = 'stories' }: { mode?: 'stories' | 'aud
                       <button
                         type="button"
                         onClick={() => {
-                          const synth = synthesizeSpeechWav({
-                            text: chTitle,
-                            speed: project.globalSpeed,
-                          });
                           playAudio({
+                            id: `chapter-audition-${project.id}-${idx}`,
                             title: `Chapter Audition: ${chTitle}`,
                             subtitle: `${project.title} · ${project.loudnessPreset.toUpperCase()}`,
                             audioUrl:
                               idx === 0 && project.lastRenderUrl
                                 ? project.lastRenderUrl
-                                : synth.audioUrl,
+                                : `/samples/chapter-${idx}.wav`,
                             durationSec: 7.8,
-                            peaks: synth.peaks,
+                            peaks: computeDeterministicPeaks(chTitle, 48),
+                            text: chTitle,
+                            language: project.language,
+                            speed: project.globalSpeed,
                           });
                         }}
                         className="flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] text-slate-200 hover:border-[var(--brand-primary)]"

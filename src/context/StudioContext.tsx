@@ -51,6 +51,7 @@ export interface ActivePlayback {
   peaks: number[];
   autoPlay?: boolean;
   forceRestart?: boolean;
+  isBrowserFallback?: boolean;
   text?: string;
   instruct?: string;
   language?: string;
@@ -1370,13 +1371,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       peaks: neural.peaks,
       autoPlay: true,
       forceRestart: true,
+      isBrowserFallback: !neural.isNeural,
       text: completedTake.text,
       instruct: completedTake.instruct,
       language: completedTake.language,
       speed: completedTake.speed,
       profileName: completedTake.voiceName,
     });
-    if (neural.engineLabel) {
+    if (!neural.isNeural) {
+      notify('Backend TTS unavailable — using Browser Speech Engine');
+    } else if (neural.engineLabel) {
       notify(`Ready: ${neural.engineLabel}`);
     }
 
@@ -1450,7 +1454,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     url.startsWith('blob:') ||
     url.startsWith('http://') ||
     url.startsWith('https://') ||
-    url.startsWith('/api/reference/') ||
+    url.startsWith('/api/') ||
     url.startsWith('/generated-voices/') ||
     url.startsWith('/assets/aistudio/');
 
@@ -1497,6 +1501,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     el.volume = 1.0;
 
     if (normalizedTrack.autoPlay !== false) {
+      if (normalizedTrack.isBrowserFallback && normalizedTrack.text) {
+        speakWithBrowserTts({
+          text: normalizedTrack.text,
+          instruct: normalizedTrack.instruct,
+          language: normalizedTrack.language,
+          speed: normalizedTrack.speed,
+        });
+      }
       el.play()
         .then(() => {
           if (playbackSeqRef.current === activeSeq) {
@@ -1692,6 +1704,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           durationSec: neural.durationSec,
           peaks: neural.peaks,
           autoPlay: true,
+          isBrowserFallback: !neural.isNeural,
           text: finalText,
           instruct: finalInstruct,
           language: finalLang,
@@ -1971,6 +1984,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         onError={() => {
           setIsPlaying(false);
           const errSeq = playbackSeqRef.current;
+          if (nowPlaying?.isBrowserFallback) {
+            notify('Audio playback unavailable — check backend connection.');
+            return;
+          }
           if (nowPlaying?.text) {
             synthesizeNeuralSpeech({
               text: nowPlaying.text,
@@ -1984,6 +2001,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
                 globalAudioRef.current &&
                 neural.audioUrl
               ) {
+                if (!neural.isNeural && nowPlaying.text) {
+                  speakWithBrowserTts({
+                    text: nowPlaying.text,
+                    instruct: nowPlaying.instruct,
+                    language: nowPlaying.language,
+                    speed: nowPlaying.speed,
+                  });
+                }
                 globalAudioRef.current.src = neural.audioUrl;
                 globalAudioRef.current.play().catch(() => {});
               }

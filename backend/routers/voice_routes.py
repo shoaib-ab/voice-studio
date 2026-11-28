@@ -22,6 +22,7 @@ from helpers import (
     gemini_generate_json_with_fallback,
     gemini_generate_tts_audio,
     get_babar_clean_8s_wav,
+    has_audible_pcm,
     normalize_ref_to_9s_wav,
     resolve_reference_audio_buffer,
     strip_data_url_prefix,
@@ -126,21 +127,22 @@ async def tts_synthesize(body: Dict[str, Any] = Body(...)):
             )
             if cloned_wav and len(cloned_wav) > 1000:
                 valid_wav = ensure_valid_wav_bytes(cloned_wav)
-                duration_sec = max(1.2, round(max(0, len(valid_wav) - 44) / 48000.0, 1))
-                payload = {
-                    "audioDataUrl": f"data:audio/wav;base64,{base64.b64encode(valid_wav).decode('ascii')}",
-                    "durationSec": duration_sec,
-                    "voiceName": (
-                        "Babar Azam (k2-fsa/OmniVoice Zero-Shot Clone)"
-                        if is_babar
-                        else f"{profile_name or 'Custom Voice'} (k2-fsa/OmniVoice Zero-Shot Clone)"
-                    ),
-                    "style": "Acoustic Zero-Shot Reference Clone (24kHz WAV)",
-                    "clonedFromReference": True,
-                }
-                if not ref_audio_base64:
-                    cache_set(cache_key, payload)
-                return payload
+                if has_audible_pcm(valid_wav):
+                    duration_sec = max(1.2, round(max(0, len(valid_wav) - 44) / 48000.0, 1))
+                    payload = {
+                        "audioDataUrl": f"data:audio/wav;base64,{base64.b64encode(valid_wav).decode('ascii')}",
+                        "durationSec": duration_sec,
+                        "voiceName": (
+                            "Babar Azam (k2-fsa/OmniVoice Zero-Shot Clone)"
+                            if is_babar
+                            else f"{profile_name or 'Custom Voice'} (k2-fsa/OmniVoice Zero-Shot Clone)"
+                        ),
+                        "style": "Acoustic Zero-Shot Reference Clone (24kHz WAV)",
+                        "clonedFromReference": True,
+                    }
+                    if not ref_audio_base64:
+                        cache_set(cache_key, payload)
+                    return payload
 
     # Fallback: Gemini 3.8 TTS
     voice_name = choose_prebuilt_voice(instruct, profile_name)

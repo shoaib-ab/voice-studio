@@ -19,7 +19,7 @@ import {
 import { useStudio } from '@/context/StudioContext';
 import { SearchableSelect } from '@/components/SearchableSelect';
 import { ARCHETYPE_CATALOG, USE_CASE_CATEGORIES, VOICE_DESIGN_OPTIONS } from '@/data/taxonomy';
-import { synthesizeSpeechWav } from '@/utils/audioSynth';
+import { computeDeterministicPeaks } from '@/utils/audioSynth';
 import type { ArchetypeItem } from '@/types/voicestudio';
 
 export function GalleryWorkspace() {
@@ -87,30 +87,18 @@ export function GalleryWorkspace() {
 
   const handlePreviewArchetype = (item: ArchetypeItem) => {
     const archetypePlaybackId = `archetype-${item.id}`;
-    if (item.preview_url) {
-      playAudio({
-        id: archetypePlaybackId,
-        title: `${item.name} (${item.language})`,
-        subtitle: item.instruct,
-        audioUrl: item.preview_url,
-        durationSec: 6.2,
-        peaks: [0.35, 0.75, 0.55, 0.9, 0.65, 0.85, 0.4, 0.7, 0.5, 0.3],
-      });
-    } else {
-      const synth = synthesizeSpeechWav({
-        text: item.sample_script,
-        instruct: item.instruct,
-        seed: 42,
-      });
-      playAudio({
-        id: archetypePlaybackId,
-        title: `${item.name} (${item.language})`,
-        subtitle: item.instruct,
-        audioUrl: synth.audioUrl,
-        durationSec: synth.durationSec,
-        peaks: synth.peaks,
-      });
-    }
+    playAudio({
+      id: archetypePlaybackId,
+      title: `${item.name} (${item.language})`,
+      subtitle: item.instruct,
+      audioUrl: item.preview_url || `/samples/archetype-${item.id}.wav`,
+      durationSec: 6.2,
+      peaks: computeDeterministicPeaks(`${item.sample_script}|${item.instruct}`, 48),
+      text: item.sample_script,
+      instruct: item.instruct,
+      language: item.language,
+      profileName: item.name,
+    });
   };
 
   const handleUseVoice = (item: ArchetypeItem) => {

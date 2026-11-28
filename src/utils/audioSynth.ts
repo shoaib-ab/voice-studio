@@ -397,6 +397,19 @@ async function cloneClientSideWithOmniVoice(params: {
   return await cloneViaBoffireUnlimited(params, refData, authHeaders);
 }
 
+function isWavBufferAudible(buf: ArrayBuffer, minPeak = 100): boolean {
+  if (buf.byteLength <= 46) return false;
+  const view = new DataView(buf);
+  const step = Math.max(2, Math.floor((buf.byteLength - 44) / 4000) * 2);
+  let peak = 0;
+  for (let offset = 44; offset + 1 < buf.byteLength; offset += step) {
+    const sample = Math.abs(view.getInt16(offset, true));
+    if (sample > peak) peak = sample;
+    if (peak >= minPeak) return true;
+  }
+  return false;
+}
+
 export async function synthesizeNeuralSpeech(params: {
   text: string;
   instruct?: string;
@@ -424,7 +437,7 @@ export async function synthesizeNeuralSpeech(params: {
     return { ...cached, isNeural: true };
   }
 
-  // Fast Server-Side Neural TTS Synthesis (~1.5-2.5s via Gemini 3.8 TTS + Server Cache)
+  // Fast Server-Side Neural TTS Synthesis (~1.5-2.5s via OmniVoice / Gemini TTS + Server Cache)
   try {
     const response = await fetch(buildApiUrl('/api/tts/synthesize'), {
       method: 'POST',
@@ -435,7 +448,18 @@ export async function synthesizeNeuralSpeech(params: {
       throw new Error(`TTS HTTP ${response.status}`);
     }
     const data = await response.json();
-    if (data?.audioDataUrl) {
+    if (data?.audioDataUrl && String(data.audioDataUrl).startsWith('data:audio/')) {
+      try {
+        const audioResp = await fetch(data.audioDataUrl);
+        const buf = await audioResp.arrayBuffer();
+        if (!isWavBufferAudible(buf)) {
+          throw new Error('Synthesis returned silent PCM audio');
+        }
+      } catch (wavErr) {
+        if (wavErr instanceof Error && wavErr.message.includes('silent PCM')) {
+          throw wavErr;
+        }
+      }
       const peaks = computeDeterministicPeaks(
         `${params.text}|${params.instruct || ''}|${params.seed || 42}`,
         48,
@@ -597,10 +621,7 @@ export function speakWithBrowserTts(params: {
   if (!clean) return false;
 
   const synth = window.speechSynthesis;
-  const voices = synth.getVoices();
-  if (!voices || voices.length === 0) {
-    return false;
-  }
+  const voices = synth.getVoices() || [];
 
   try {
     synth.cancel();
